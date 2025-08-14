@@ -38,124 +38,118 @@ class _PinState extends State<Pin> {
       ),
       backgroundColor: const Color(0xff71B1F2),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(0),
-          child: Column(
-            children: [
-              Padding(padding: const EdgeInsets.fromLTRB(0, 50, 0, 0)),
-              Padding(
-                padding: const EdgeInsets.all(0),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: screenHeight * 0.9,
-                  child: Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+        child: Column(
+          children: [
+            Padding(padding: const EdgeInsets.fromLTRB(0, 50, 0, 0)),
+            SizedBox(
+              width: double.infinity,
+              height: screenHeight * 0.9,
+              child: Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                color: const Color(0xfffafafa),
+                child: Column(
+                  mainAxisAlignment:
+                      MainAxisAlignment.start, //widget เรียงจากบนลงล่าง
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start, //widget ชิดซ้ายทั้งหมด
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(30, 50, 0, 0),
+                      child: Text(
+                        'pin ความปลอดภัย',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF3629B7),
+                        ),
+                        textAlign: TextAlign.start,
+                      ),
                     ),
-                    color: const Color(0xfffafafa),
-                    child: Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.start, //widget เรียงจากบนลงล่าง
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start, //widget ชิดซ้ายทั้งหมด
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(30, 15, 0, 0),
+                      child: Text(
+                        'ยืนยันหมายเลขของคุณ',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: Color.fromARGB(255, 0, 0, 0),
+                        ),
+                        textAlign: TextAlign.start,
+                      ),
+                    ),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(30, 50, 0, 0),
+                          padding: EdgeInsets.fromLTRB(30, 50, 50, 0),
                           child: Text(
-                            'pin ความปลอดภัย',
+                            'ป้อน PIN ของคุณที่นี่เพื่อเข้าสู่ระบบ',
                             style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF3629B7),
-                            ),
-                            textAlign: TextAlign.start,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(30, 15, 0, 0),
-                          child: Text(
-                            'ยืนยันหมายเลขของคุณ',
-                            style: TextStyle(
-                              fontSize: 17,
+                              color: Color(0xff616161),
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Color.fromARGB(255, 0, 0, 0),
-                            ),
-                            textAlign: TextAlign.start,
-                          ),
-                        ),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(30, 50, 50, 0),
-                              child: Text(
-                                'ป้อน PIN ของคุณที่นี่เพื่อเข้าสู่ระบบ',
-                                style: TextStyle(
-                                  color: Color(0xff616161),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                          child: SizedBox(
-                            height: 40,
-                            child: TextField(
-                              controller: null,
-                              decoration: InputDecoration(
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xff343434),
-                                    width: 1,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xffcfd8dc),
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(100, 50, 0, 0),
-                          child: SizedBox(
-                            width: 150,
-                            height: 40,
-                            child: ElevatedButton(
-                              onPressed: () {},
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Color(0xff71B1F2),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                              ),
-                              child: const Text(
-                                'ยืนยัน',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                      child: SizedBox(
+                        height: 40,
+                        child: TextField(
+                          controller: null,
+                          decoration: InputDecoration(
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: const BorderSide(
+                                color: Color(0xff343434),
+                                width: 1,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: const BorderSide(
+                                color: Color(0xffcfd8dc),
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(100, 50, 0, 0),
+                      child: SizedBox(
+                        width: 150,
+                        height: 40,
+                        child: ElevatedButton(
+                          onPressed: () {},
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Color(0xff71B1F2),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: const Text(
+                            'ยืนยัน',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

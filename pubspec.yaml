@@ -30,6 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -66,6 +67,8 @@ flutter:
     - assets/images/dash line.png
     - assets/images/add-photo.png
     - assets/images/image.png
+    - assets/images/tour-guide.png
+    - assets/images/tourist-attraction.png
 
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/register/register_customer.dart';
-import 'package:guide_finder_application/pages/register/register_guide.dart';
+import 'package:guide_finder_application/pages/customer/register_customer.dart';
+import 'package:guide_finder_application/pages/guide/register.dart';
+import 'package:guide_finder_application/pages/register/homepage.dart';
 
 class Guide_or_customer extends StatefulWidget {
   const Guide_or_customer({super.key});
@@ -15,11 +16,23 @@ class _Guide_or_customerState extends State<Guide_or_customer> {
     final screenHeight = MediaQuery.of(context).size.height;
 
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Color(0xff71B1F2),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios, color: Colors.white),
+          onPressed: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => Homepage()),
+            );
+          },
+        ),
+      ),
       backgroundColor: const Color(0xff71B1F2),
       body: SingleChildScrollView(
         child: Column(
           children: [
-            const SizedBox(height: 200),
+            const SizedBox(height: 100),
             SizedBox(
               width: double.infinity,
               height: screenHeight * 0.9,

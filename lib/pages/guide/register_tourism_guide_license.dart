@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/register/register_guide.dart';
+import 'package:guide_finder_application/pages/guide/register.dart';
 
 class Register_guide_2 extends StatefulWidget {
   const Register_guide_2({super.key});

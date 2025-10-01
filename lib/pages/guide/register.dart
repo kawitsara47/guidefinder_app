@@ -1,60 +1,84 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
+import 'package:image_picker/image_picker.dart';
 
-class Register_guide extends StatefulWidget {
-  const Register_guide({super.key});
+class RegisterGuide extends StatefulWidget {
+  const RegisterGuide({super.key});
 
   @override
-  State<Register_guide> createState() => _Register_guideState();
+  State<RegisterGuide> createState() => _RegisterGuideState();
 }
 
-class _Register_guideState extends State<Register_guide> {
-  String? selectedGender;
-  final List<String> genderList = ['ชาย', 'หญิง'];
-  final List<String> monthList = [
-    'มกราคม',
-    'กุมภาพันธ์',
-    'มีนาคม',
-    'เมษายน',
-    'พฤษภาคม',
-    'มิถุนายน',
-    'กรกฎาคม',
-    'สิงหาคม',
-    'กันยายน',
-    'ตุลาคม',
-    'พฤศจิกายน',
-    'ธันวาคม',
-  ];
-
-  String? selectedMonth;
-
+class _RegisterGuideState extends State<RegisterGuide> {
   File? image;
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController confirmPasswordController = TextEditingController();
+
+  InputDecoration _inputDecoration() {
+    return InputDecoration(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(
+          color: Color(0xff343434),
+          width: 1,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(
+          color: Color(0xffcfd8dc),
+          width: 1,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null) {
+      setState(() {
+        image = File(pickedFile.path);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: true,
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        backgroundColor: const Color(0xfffafafa),
-        title: const Text(
-          'ลงทะเบียน',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+        elevation: 0,
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              Color(0xFF6A1B9A),
+              Color(0xFF1976D2),
+              Color(0xFF00BCD4),
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ).createShader(bounds),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const Guide_or_customer(),
-              ),
-            );
-          },
         ),
       ),
       body: SingleChildScrollView(
@@ -64,390 +88,127 @@ class _Register_guideState extends State<Register_guide> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 100,
-                    height: 100,
-                    child: (image != null)
-                        ? Image.file(image!, fit: BoxFit.cover)
-                        : Image.asset(
-                            'assets/images/user.png',
-                            fit: BoxFit.cover,
-                          ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 190),
-                child: SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: ClipOval(
-                    child: (image != null)
-                        ? Image.file(image!, fit: BoxFit.cover)
-                        : Image.asset(
-                            'assets/images/edit-text.png',
-                            fit: BoxFit.cover,
-                          ),
+              const Center(
+                child: Text(
+                  'ลงทะเบียน',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey,
                   ),
                 ),
               ),
-              Text(
-                'ชื่อจริง นามสกุล',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: null,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
+              const SizedBox(height: 30),
+              Center(
+                child: Stack(
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      height: 100,
+                      child: ClipOval(
+                        child: (image != null)
+                            ? Image.file(image!, fit: BoxFit.cover)
+                            : Image.asset(
+                                'assets/images/user.png',
+                                fit: BoxFit.cover,
+                              ),
                       ),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.grey.shade300, width: 2),
+                        ),
+                        child: InkWell(
+                          onTap: _pickImage,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: Image.asset(
+                              'assets/images/edit-text.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-              SizedBox(height: 20),
-              Text(
-                'เบอร์โทรศัพท์',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
+              const SizedBox(height: 20),
+              const Text('ชื่อจริง นามสกุล',
+                  style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const SizedBox(height: 5),
               SizedBox(
                 height: 40,
                 child: TextField(
-                  controller: null,
+                  decoration: _inputDecoration(),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text('เบอร์โทรศัพท์',
+                  style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const SizedBox(height: 5),
+              SizedBox(
+                height: 40,
+                child: TextField(
                   keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
-                      ),
-                    ),
-                  ),
+                  decoration: _inputDecoration(),
                 ),
               ),
-              SizedBox(height: 20),
-              Text(
-                'อีเมล',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
+              const SizedBox(height: 20),
+              const Text('อีเมล',
+                  style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const SizedBox(height: 5),
               SizedBox(
                 height: 40,
                 child: TextField(
-                  controller: null,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
-                      ),
-                    ),
-                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: _inputDecoration(),
                 ),
               ),
-              SizedBox(height: 20),
-              Text(
-                'ที่อยู่ปัจจุบัน',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
+              const SizedBox(height: 20),
+              const Text('รหัสผ่าน',
+                  style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const SizedBox(height: 5),
               SizedBox(
                 height: 40,
                 child: TextField(
-                  controller: null,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'เพศ',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
-              SizedBox(
-                width: 140,
-                height: 40,
-                child: DropdownButtonFormField<String>(
-                  value: selectedGender ?? genderList.first,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc), // ขอบปกติ
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color.fromARGB(255, 186, 185, 185), // ขอบโฟกัส
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  items: genderList.map((String gender) {
-                    return DropdownMenuItem<String>(
-                      value: gender,
-                      child: Text(gender),
-                    );
-                  }).toList(),
-                  onChanged: (String? newValue) {
-                    setState(() {
-                      selectedGender = newValue!;
-                    });
-                  },
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'วันเกิด',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
-              SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'วันที่',
-                        style: TextStyle(
-                          color: Color(0xff616161),
-                          fontSize: 15,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 70,
-                        height: 40,
-                        child: TextField(
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xff343434),
-                                width: 1,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xffcfd8dc),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'เดือน',
-                        style: TextStyle(
-                          color: Color(0xff616161),
-                          fontSize: 15,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 140,
-                        height: 40,
-                        child: DropdownButtonFormField<String>(
-                          value: selectedMonth ?? monthList.first,
-                          decoration: InputDecoration(
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xffcfd8dc),
-                                width: 1,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xff343434),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                          items: monthList.map((String month) {
-                            return DropdownMenuItem<String>(
-                              value: month,
-                              child: Text(month),
-                            );
-                          }).toList(),
-                          onChanged: (String? newValue) {
-                            setState(() {
-                              selectedMonth = newValue!;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ปี(พ.ศ.)',
-                        style: TextStyle(
-                          color: Color(0xff616161),
-                          fontSize: 15,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 90,
-                        height: 40,
-                        child: TextField(
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xff343434),
-                                width: 1,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                color: Color(0xffcfd8dc),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: 20),
-              Text(
-                'รหัสผ่าน',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: null,
+                  controller: passwordController,
                   obscureText: true,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
-                      ),
-                    ),
-                  ),
+                  decoration: _inputDecoration(),
                 ),
               ),
-              SizedBox(height: 20),
-              Text(
-                'ยืนยันรหัสผ่าน',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
+              const SizedBox(height: 20),
+              const Text('ยืนยันรหัสผ่าน',
+                  style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const SizedBox(height: 5),
               SizedBox(
                 height: 40,
                 child: TextField(
-                  controller: null,
+                  controller: confirmPasswordController,
                   obscureText: true,
-                  decoration: InputDecoration(
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-
-                      borderSide: const BorderSide(
-                        color: Color(0xff343434),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc),
-                        width: 1,
-                      ),
-                    ),
-                  ),
+                  decoration: _inputDecoration(),
                 ),
               ),
-              SizedBox(height: 50),
-              Padding(
-                padding: const EdgeInsets.only(left: 80),
+              const SizedBox(height: 50),
+              Center(
                 child: SizedBox(
                   width: 150,
                   height: 40,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      print('Register guide tapped');
+                      print('Password: ${passwordController.text}');
+                      print('Confirm: ${confirmPasswordController.text}');
+                    },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xff71B1F2),
+                      backgroundColor: const Color(0xff71B1F2),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -455,11 +216,9 @@ class _Register_guideState extends State<Register_guide> {
                       ),
                     ),
                     child: const Text(
-                      'ถัดไป',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      'สมัครสมาชิก',
+                      style:
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),

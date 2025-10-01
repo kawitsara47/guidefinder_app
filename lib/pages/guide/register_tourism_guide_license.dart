@@ -1,50 +1,59 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/guide/register.dart';
+import 'package:image_picker/image_picker.dart';
 
-class Register_guide_2 extends StatefulWidget {
-  const Register_guide_2({super.key});
+class RegisterGuide2 extends StatefulWidget {
+  const RegisterGuide2({super.key});
 
   @override
-  State<Register_guide_2> createState() => _Register_guide_2State();
+  State<RegisterGuide2> createState() => _RegisterGuide2State();
 }
 
-class _Register_guide_2State extends State<Register_guide_2> {
-  File? image;
-  String? selectedGender;
-  final List<String> genderList = [
-    'ประเภททั่วไป บัตรสีบรอนซ์เงิน',
-    'ประเภทเฉพาะภูมิภาค ภาคกลาง บัตรสีเหลือง ',
-    'ประเภทเฉพาะภูมิภาค ภาคเหนือ บัตรสีเขียว ',
-    'ประเภทเฉพาะภูมิภาค ภาคตะวันออกเฉียงเหนือ บัตรสีส้ม ',
-    'ประเภทเฉพาะภูมิภาค ภาคใต้ บัตรสีฟ้า ',
-    'ประเภทท้องถิ่น บัตรสีน้ำตาล',
-  ];
+class _RegisterGuide2State extends State<RegisterGuide2> {
+  File? guideLicense;
+  File? businessLicense;
+
+  Future<void> _pickImage(bool isGuideLicense) async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null) {
+      setState(() {
+        if (isGuideLicense) {
+          guideLicense = File(pickedFile.path);
+        } else {
+          businessLicense = File(pickedFile.path);
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      resizeToAvoidBottomInset: true,
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-        title: const Text(
-          'ลงทะเบียน',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+        elevation: 0,
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              Color(0xFF6A1B9A),
+              Color(0xFF1976D2),
+              Color(0xFF00BCD4),
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ).createShader(bounds),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const Register_guide()),
-            );
-          },
         ),
       ),
       body: SingleChildScrollView(
@@ -53,170 +62,184 @@ class _Register_guide_2State extends State<Register_guide_2> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
-              Text(
-                'อัปโหลดใบอนุญาตไกด์',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              const Center(
+                child: Text(
+                  'ลงทะเบียน',
+                  style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey),
+                ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              const SizedBox(height: 30),
+
+              // กล่องอัปโหลดใบอนุญาตไกด์
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 300,
-                    height: 200,
-                    child: (image != null)
-                        ? Image.file(image!, fit: BoxFit.cover)
-                        : Image.asset(
-                            'assets/images/dash line.png',
-                            fit: BoxFit.cover,
+                  const Text("อัปโหลดใบอนุญาตไกด์",
+                      style: TextStyle(color: Color(0xff616161), fontSize: 14)),
+                  const SizedBox(height: 5),
+                  Stack(
+                    children: [
+                      // กรอบเส้นประ (ใช้รูป)
+                      Container(
+                        width: double.infinity,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset(
+                            "assets/images/dash line.png", 
+                            fit: BoxFit.fill,
                           ),
+                        ),
+                      ),
+                      // รูปที่อัพโหลด
+                      Container(
+                        width: double.infinity,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: guideLicense != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.file(
+                                  guideLicense!,
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                ),
+                              )
+                            : const Center(
+                                child: Text(
+                                  'ยังไม่ได้อัพโหลด',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  OutlinedButton(
-                    onPressed: () {
-                      // TODO: ทำสิ่งที่คุณต้องการ เช่น เลือกรูปภาพ
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: Colors.lightBlue,
-                        width: 0.5,
+                  const SizedBox(height: 10),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickImage(true),
+                      icon: const Icon(Icons.image,
+                          size: 16, color: Color(0xff1976D2)),
+                      label: const Text(
+                        'เพิ่มรูปภาพ',
+                        style: TextStyle(fontSize: 14, color: Color(0xff1976D2)),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          50,
-                        ), // ทำให้ปุ่มเป็นวงรี
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xff1976D2)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(
-                          'assets/images/image.png',
-                          width: 20,
-                          height: 20,
-                          color: Colors.lightBlue,
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'เพิ่มรูปภาพ',
-                          style: TextStyle(color: Colors.lightBlue),
-                        ),
-                      ],
-                    ),
-                  ),
-                  OutlinedButton(
-                    onPressed: () {
-                      // TODO: ทำสิ่งที่คุณต้องการ เช่น เลือกรูปภาพ
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: Colors.lightBlue,
-                        width: 0.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          50,
-                        ), // ทำให้ปุ่มเป็นวงรี
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min, // ให้พอดีกับเนื้อหา
-                      children: [
-                        Image.asset(
-                          'assets/images/add-photo.png',
-                          width: 20,
-                          height: 20,
-                          color: Colors.lightBlue,
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'ถ่ายรูป',
-                          style: TextStyle(color: Colors.lightBlue),
-                        ),
-                      ],
                     ),
                   ),
                 ],
               ),
 
-              SizedBox(height: 20),
-              Text(
-                'เลือกประเภทใบอนุญาตมัคคุเทศก',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
-              ),
-              SizedBox(
-                width: double.infinity,
-                height: 40,
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  value: selectedGender ?? genderList.first,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color(0xffcfd8dc), // ขอบปกติ
-                        width: 1,
+              const SizedBox(height: 20),
+
+              // กล่องอัปโหลดใบอนุญาตประกอบธุรกิจนำเที่ยว
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("อัปโหลดใบอนุญาตประกอบธุรกิจนำเที่ยว",
+                      style: TextStyle(color: Color(0xff616161), fontSize: 14)),
+                  const SizedBox(height: 5),
+                  Stack(
+                    children: [
+                      // กรอบเส้นประ (ใช้รูป)
+                      Container(
+                        width: double.infinity,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset(
+                            "assets/images/dash line.png",
+                            fit: BoxFit.fill,
+                          ),
+                        ),
                       ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: const BorderSide(
-                        color: Color.fromARGB(255, 186, 185, 185), // ขอบโฟกัส
-                        width: 1,
+                      // รูปที่อัพโหลด
+                      Container(
+                        width: double.infinity,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: businessLicense != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.file(
+                                  businessLicense!,
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                ),
+                              )
+                            : const Center(
+                                child: Text(
+                                  'ยังไม่ได้อัพโหลด',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickImage(false),
+                      icon: const Icon(Icons.image,
+                          size: 16, color: Color(0xff1976D2)),
+                      label: const Text(
+                        'เพิ่มรูปภาพ',
+                        style: TextStyle(fontSize: 14, color: Color(0xff1976D2)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xff1976D2)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                       ),
                     ),
                   ),
-                  items: genderList.map((String gender) {
-                    return DropdownMenuItem<String>(
-                      value: gender,
-                      child: Text(gender),
-                    );
-                  }).toList(),
-                  onChanged: (String? newValue) {
-                    setState(() {
-                      selectedGender = newValue!;
-                    });
-                  },
-                ),
+                ],
               ),
-              SizedBox(height: 50),
-              Padding(
-                padding: const EdgeInsets.only(left: 80),
+
+              const SizedBox(height: 30),
+
+              // ปุ่มถัดไป
+              Center(
                 child: SizedBox(
                   width: 150,
-                  height: 40,
+                  height: 45,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      print('Next button tapped');
+                      // TODO: logic ต่อไป
+                    },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xff71B1F2),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
+                      backgroundColor: const Color(0xff71B1F2),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
+                          borderRadius: BorderRadius.circular(15)),
                     ),
                     child: const Text(
                       'ถัดไป',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white),
                     ),
                   ),
                 ),

@@ -13,108 +13,119 @@ class _HomepageState extends State<Homepage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height,
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(54.0),
-                  child: Image.asset(
-                    'assets/images/map.png',
-                    width: 270,
-                    height: 150,
-                    fit: BoxFit.cover,
-                  ),
+     backgroundColor: Colors.grey.shade100,
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              Color(0xFF6A1B9A),
+              Color(0xFF1976D2),
+              Color(0xFF00BCD4),
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ).createShader(bounds),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center, 
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 40),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20), // ปรับให้เหมือนรูป
+                child: Image.asset(
+                  'assets/images/map.png',
+                  width: 300, // ขนาดใกล้เคียงรูป
+                  height: 160,
+                  fit: BoxFit.cover,
                 ),
-                const SizedBox(height: 30),
-                const Text(
-                  'เที่ยวสนุก อุ่นใจ กับไกด์ที่ใช่สำหรับคุณ',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 30),
+              const Text(
+                'เที่ยวสนุก อุ่นใจ กับไกด์ที่ใช่สำหรับคุณ',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 15),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 40),
+                child: Text(
+                  'เลือกไกด์มืออาชีพที่เชี่ยวชาญแต่ละพื้นที่\nค้นหาไกด์ตามจุดหมายปลายทาง หรือสไตล์การท่องเที่ยว\nรองรับทั้งไกด์ท้องถิ่นและไกด์เฉพาะทาง',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.black54,
+                  ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 20),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 30),
-                  child: Text(
-                    'เลือกไกด์มืออาชีพที่เชี่ยวชาญแต่ละพื้นที่\nค้นหาไกด์ตามจุดหมายปลายทาง หรือสไตล์การท่องเที่ยว\nรองรับทั้งไกด์ท้องถิ่นและไกด์เฉพาะทาง',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.normal,
+              ),
+              const SizedBox(height: 40),
+              SizedBox(
+                width: 280,
+                height: 45,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const Login()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xff71B1F2),
+                    foregroundColor: const Color(0xFFF4F0F0),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
                     ),
-                    textAlign: TextAlign.center,
+                  ),
+                  child: const Text(
+                    'เข้าสู่ระบบ',
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(height: 50),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        width: 300,
-                        height: 45,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => Login()),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Color(0xff71B1F2),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                          ),
-                          child: const Text(
-                            'เข้าสู่ระบบ',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: 280,
+                height: 45,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const Guide_or_customer(),
                       ),
-                      const SizedBox(height: 15),
-                      SizedBox(
-                        width: 300,
-                        height: 45,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => Guide_or_customer(),
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Color.fromARGB(255, 244, 240, 240),
-                            foregroundColor: Color(0xff5B51C5),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                          ),
-                          child: const Text(
-                            'ลงทะเบียน',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF4F0F0),
+                    foregroundColor: const Color(0xff5B51C5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: const Text(
+                    'ลงทะเบียน',
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 50),
+            ],
           ),
         ),
       ),

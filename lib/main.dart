@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/pages/admin/guide_license_screen.dart';
 import 'package:guide_finder_application/pages/admin/license_check_screen.dart';
 import 'package:guide_finder_application/pages/change_password/forgot_your_password.dart';
 import 'package:guide_finder_application/pages/change_password/newpassword.dart';
@@ -34,6 +35,6 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(title: 'demo', home: CustomerBookingDetail());
+    return MaterialApp(title: 'demo', home: NotificationPage());
   }
 }

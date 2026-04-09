@@ -252,3 +252,4 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
     );
   }
 }
+

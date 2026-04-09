@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
 import 'package:guide_finder_application/pages/register/login.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 
 class RegisterCustomer extends StatefulWidget {
   const RegisterCustomer({super.key});
@@ -51,25 +53,73 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
     }
   }
 
-  void _register() {
-    // TODO: เพิ่ม logic ตรวจสอบฟอร์มหรือส่งข้อมูลไป server
+  void _register() async {
+  if (passwordController.text != confirmPasswordController.text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')),
+    );
+    return;
+  }
 
-    // ตัวอย่าง: ตรวจสอบรหัสผ่านตรงกัน
-    if (passwordController.text != confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')),
+  // เช็คค่าว่าง
+  if (emailController.text.isEmpty ||
+      passwordController.text.isEmpty ||
+      phoneController.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบ')),
+    );
+    return;
+  }
+
+  try {
+    var uri = Uri.parse(ApiEndpoints.registerCustomer);
+
+    var request = http.MultipartRequest("POST", uri);
+
+    // 📌 ส่งข้อมูลไป backend (ต้องตรงกับ API)
+    request.fields['cus_name'] = nameController.text;
+    request.fields['cus_email'] = emailController.text;
+    request.fields['cus_phonenumber'] = phoneController.text;
+    request.fields['cus_password'] = passwordController.text;
+
+    // 📌 ส่งรูป
+    if (image != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'cus_imageprofile',
+          image!.path,
+        ),
       );
-      return;
     }
 
-    // ไปหน้า Login (Guide_or_Customer)
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const Login(),
-      ),
+    var response = await request.send();
+
+    // 📌 แปลง response
+    var resBody = await response.stream.bytesToString();
+
+    if (response.statusCode == 201) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('สมัครสมาชิกสำเร็จ')),
+      );
+
+      // ไปหน้า Login
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const Login(),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(resBody)),
+      );
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Error: $e')),
     );
   }
+}
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:guide_finder_application/pages/customer/navber.dart';
+// นำเข้าไฟล์ popup ที่เราสร้างไว้
+import 'popup_review.dart'; 
 
 class NotificationPage extends StatefulWidget {
   const NotificationPage({super.key});
@@ -11,309 +13,164 @@ class NotificationPage extends StatefulWidget {
 class _NotificationPageState extends State<NotificationPage> {
   int _selectedIndex = 0;
 
-  void _onDestinationSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  // ฟังก์ชันสำหรับเรียกเปิด Popup
+  void _showReviewPopup() {
+    showDialog(
+      context: context,
+      barrierDismissible: true, // คลิกพื้นที่ด้านนอกเพื่อปิดได้
+      builder: (BuildContext context) {
+        return const PopupReview();
+      },
+    );
   }
-
-  void _showReviewDialog() {
-  int selectedScore = 0;
-
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      return StatefulBuilder(
-        builder: (context, setStateDialog) {
-          return Dialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            /// ✅ Dialog Size
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width * 0.85,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    /// 🔴 ICON
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.red,
-                          width: 3,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          "?",
-                          style: TextStyle(
-                            fontSize: 36,
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    /// TITLE
-                    const Text(
-                      "รีวิว",
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    /// SUBTITLE
-                    const Text(
-                      "Do you want to review ?",
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    /// ⭐ SCORE BUTTONS
-                    Row(
-                      children: List.generate(5, (index) {
-                        int score = index + 1;
-                        return Expanded(
-                          child: Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                            child: SizedBox(
-                              height: 50,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  alignment: Alignment.center,
-                                  padding: EdgeInsets.zero, // ✅ FIX กลางจริง
-                                  backgroundColor:
-                                      selectedScore == score
-                                          ? Colors.red.shade50
-                                          : Colors.transparent,
-                                  side: const BorderSide(
-                                    color: Colors.red,
-                                    width: 1.5,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: () {
-                                  setStateDialog(() {
-                                    selectedScore = score;
-                                  });
-                                },
-                                child: Center(
-                                  child: Text(
-                                    "$score",
-                                    style: const TextStyle(
-                                      color: Colors.red,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 28),
-                    /// 🔘 BUTTONS
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              side:
-                                  const BorderSide(color: Colors.red),
-                              padding:
-                                  const EdgeInsets.symmetric(
-                                      vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(context);
-                              print(
-                                  "คะแนนที่เลือก = $selectedScore");
-                            },
-                            child: const Text(
-                              "Cancel",
-                              style:
-                                  TextStyle(color: Colors.red),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  Colors.blue.shade700,
-                              padding:
-                                  const EdgeInsets.symmetric(
-                                      vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
-                            child: const Text(
-                              "Submit",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth =
-        MediaQuery.of(context).size.width;
-    final double cardWidth = screenWidth * 0.9;
+    final double screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      // พื้นหลัง Body เป็นสีเทาอ่อน (Off-white)
+      backgroundColor: const Color(0xFFF5F5F5), 
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         automaticallyImplyLeading: false,
-        title: ShaderMask(
-          shaderCallback: (bounds) =>
-              const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-          ).createShader(bounds),
-          child: const Text(
-            'GuideFinderApp',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+        centerTitle: false,
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8.0),
+          child: ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [
+                Color(0xFF8E44AD), // ม่วง
+                Color(0xFF1976D2), // น้ำเงิน
+                Color(0xFF00BCD4), // เขียวมิ้นต์
+              ],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ).createShader(bounds),
+            child: const Text(
+              'GuideFinderApp',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ),
       ),
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-
-            const SizedBox(height: 16),
-
-            const Text(
+      body: Column(
+        children: [
+          const SizedBox(height: 40),
+          
+          // หัวข้อ "แจ้งเตือน"
+          const Center(
+            child: Text(
               'แจ้งเตือน',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF5D6D7E),
               ),
             ),
-            const SizedBox(height: 16),
-            Center(
-              child: SizedBox(
-                width: cardWidth,
-                child: Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(12)),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.all(16),
-                    child: Row(
+          ),
+          
+          const SizedBox(height: 25),
+          
+          Center(
+            child: Container(
+              width: screenWidth * 0.9,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 15,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  // ส่วนข้อความ
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'การบริการเสร็จเรียบร้อย',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight:
-                                      FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'หากคุณพอใจ รบกวนช่วยให้คะแนนรีวิว\nวัดพุทธนาราม',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
+                        Text(
+                          'การบริการเสร็จเรียบร้อย',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
                           ),
                         ),
-                        ElevatedButton(
-                          style:
-                              ElevatedButton.styleFrom(
-                            backgroundColor:
-                                const Color(
-                                    0xFF64B5F6),
-                            foregroundColor:
-                                Colors.white,
+                        SizedBox(height: 10),
+                        Text(
+                          'หากคุณพอใจ รบกวนช่วยให้คะแนนรีวิว\nวัดพุทธนาราม',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.black,
+                            height: 1.5,
                           ),
-                          onPressed: () {
-                            _showReviewDialog();
-                          },
-                          child:
-                              const Text('รีวิว'),
                         ),
                       ],
                     ),
                   ),
-                ),
+                  
+                  const SizedBox(width: 10),
+                  
+                  // ✅ ปุ่มรีวิว เชื่อมต่อกับ PopupReview แล้ว
+                  SizedBox(
+                    width: 75,
+                    height: 38,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        // เรียกฟังก์ชันเปิดหน้าต่างรีวิว
+                        _showReviewPopup();
+                      }, 
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF85B1E9),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: const Text(
+                        "รีวิว",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
 
-      bottomNavigationBar:
-          CustomNavigationBar(
+      bottomNavigationBar: CustomNavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected:
-            _onDestinationSelected,
-        screenSize:
-            MediaQuery.of(context).size,
+        onDestinationSelected: _onDestinationSelected,
+        screenSize: MediaQuery.of(context).size,
       ),
     );
+  }
+
+  void _onDestinationSelected(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 }

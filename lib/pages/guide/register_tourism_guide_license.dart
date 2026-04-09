@@ -131,13 +131,9 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
       ),
     );
   }
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
 }
 
-=======
-=======
->>>>>>> Stashed changes
+
 
   // Widget สำหรับสร้างกล่องอัปโหลดรูปภาพ
   Widget _buildUploadBox({
@@ -196,9 +192,5 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
       ],
     );
   }
-<<<<<<< Updated upstream
-}
->>>>>>> Stashed changes
-=======
-}
->>>>>>> Stashed changes
+
+

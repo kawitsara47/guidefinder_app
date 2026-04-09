@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-// ตรวจสอบชื่อไฟล์หน้าถัดไปให้ตรงกับโปรเจกต์ของคุณ
 import 'package:guide_finder_application/pages/guide/register_select_province.dart'; 
 
 class RegisterGuide2 extends StatefulWidget {

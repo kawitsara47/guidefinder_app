@@ -1,6 +1,13 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
+import 'package:guide_finder_application/pages/guide/customer_booking_detail.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:guide_finder_application/pages/customer/homepage_customer.dart';
 import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
-import 'package:guide_finder_application/pages/register/homepage.dart';
+
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -12,12 +19,12 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  bool isLoading = false; // สำหรับแสดงสถานะการโหลด
 
   @override
   Widget build(BuildContext context) {
-    // ดึงขนาดหน้าจอ
     final screenHeight = MediaQuery.of(context).size.height;
-    
+
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
@@ -28,9 +35,9 @@ class _LoginState extends State<Login> {
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [
-              Color(0xFF6A1B9A), 
-              Color(0xFF1976D2), 
-              Color(0xFF00BCD4), 
+              Color(0xFF6A1B9A),
+              Color(0xFF1976D2),
+              Color(0xFF00BCD4),
             ],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -50,17 +57,16 @@ class _LoginState extends State<Login> {
           padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Column(
             children: [
-              const SizedBox(height: 40), // เว้นขอบบน
+              const SizedBox(height: 40),
               SizedBox(
-                height: MediaQuery.of(context).size.height * 0.75,
+                height: screenHeight * 0.75,
                 child: Card(
                   color: Colors.white,
                   elevation: 5,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  margin: const EdgeInsets.symmetric(
-                      horizontal: 0, vertical: 0), // ใกล้ขอบหน้าจอ
+                  margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 20, vertical: 25),
@@ -80,11 +86,13 @@ class _LoginState extends State<Login> {
                           style: TextStyle(fontSize: 14, color: Colors.black),
                         ),
                         const SizedBox(height: 25),
-                        // Email TextField
+                        // Email Field
                         TextField(
                           controller: emailController,
+                          keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             hintText: 'อีเมล',
+                            prefixIcon: const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -92,13 +100,14 @@ class _LoginState extends State<Login> {
                                 vertical: 15, horizontal: 10),
                           ),
                         ),
-                        const SizedBox(height: 40),
-                        // Password TextField
+                        const SizedBox(height: 20),
+                        // Password Field
                         TextField(
                           controller: passwordController,
                           obscureText: true,
                           decoration: InputDecoration(
                             hintText: 'รหัสผ่าน',
+                            prefixIcon: const Icon(Icons.lock_outline),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -119,29 +128,46 @@ class _LoginState extends State<Login> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        // ปุ่มเข้าสู่ระบบ
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
-                            onPressed: () {},
+                            onPressed: isLoading ? null : () {
+                              final email = emailController.text.trim();
+                              final password = passwordController.text.trim();
+
+                              if (email.isEmpty || password.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('กรุณากรอก Email และ Password'),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                                return;
+                              }
+                              login(email, password);
+                            },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xff71B1F2),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text(
-                              'เข้าสู่ระบบ',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white),
-                            ),
+                            child: isLoading 
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : const Text(
+                                  'เข้าสู่ระบบ',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white),
+                                ),
                           ),
                         ),
                         const SizedBox(height: 20),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text(
                               'คุณยังไม่เป็นสมาชิกใช่หรือไม่? ',
@@ -170,11 +196,70 @@ class _LoginState extends State<Login> {
                   ),
                 ),
               ),
-              const SizedBox(height: 40), // เว้นขอบล่าง
+              const SizedBox(height: 40),
             ],
           ),
         ),
       ),
     );
+  }
+
+  // --- ฟังก์ชัน Login และแยกเส้นทางตาม Role ---
+  void login(String email, String password) async {
+    setState(() => isLoading = true);
+    var uri = Uri.parse(ApiEndpoints.login); 
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"email": email, "password": password}),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        final String role = data['role'] ?? '';
+        
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'] ?? 'เข้าสู่ระบบสำเร็จ')),
+        );
+
+        // แยกการนำทาง (Navigation) ตามบทบาท
+        if (role == 'customers') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const HomepageCustomer()),
+          );
+        } 
+        else if (role == 'guide') {
+         Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const CustomerBookingDetail()),
+          );
+        } 
+        else if (role == 'admin') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const UserManagementScreen()),
+          );
+        }
+      } else {
+        if (!mounted) return;
+        final message = data['message'] ?? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.orange),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('เกิดข้อผิดพลาดในการเชื่อมต่อ: $e'), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 }

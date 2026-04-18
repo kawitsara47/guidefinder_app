@@ -1,66 +1,42 @@
-import 'dart:convert';
+import 'dart:io';
 
-class GuideModel {
-  final int? guides_id;
-  final String guides_name;
-  final String guides_phonenumber;
-  final String guides_email;
-  final String guides_password;
-  final String? guides_language;
-  final String? guides_facebook;
-  final String? guides_imageprofile;
-  final String guides_imagelicense;
-  final String guides_image_business_license;
-  final String guides_province;
-  final int guides_maxcus;
-  final double guides_pricepercusperday;
-  final int guides_status;
+class GuideRegistrationModel {
+  // 1. ข้อมูลพื้นฐาน (ตามชื่อ Column ใน DB)
+  int? guides_id;
+  String? guides_name;
+  String? guides_phonenumber;
+  String? guides_email;
+  String? guides_password;
+  String? guides_language;
+  String? guides_facebook;
+  
+  // 2. ส่วนของรูปภาพ (แยก File กับ String)
+  // ใช้ชื่อ file_... เพื่อเอาไว้เก็บข้อมูลจาก ImagePicker ใน App
+  File? file_guides_imageprofile; 
+  File? file_guides_imagelicense;
+  File? file_guides_image_business_license;
 
-  GuideModel({
-    this.guides_id,
-    required this.guides_name,
-    required this.guides_phonenumber,
-    required this.guides_email,
-    required this.guides_password,
-    this.guides_language,
-    this.guides_facebook,
-    this.guides_imageprofile,
-    required this.guides_imagelicense,
-    required this.guides_image_business_license,
-    required this.guides_province,
-    required this.guides_maxcus,
-    required this.guides_pricepercusperday,
-    required this.guides_status,
-  });
+  // ใช้ชื่อตาม DB เป๊ะๆ เพื่อเก็บ Path หรือ URL (String)
+  String? guides_imageprofile;
+  String? guides_imagelicense;
+  String? guides_image_business_license;
+  
+  // 3. ข้อมูลรายละเอียดอื่นๆ
+  String? guides_province;
+  int? guides_maxcus;
+  int? guides_pricepercusperday;
+  int guides_status = 0; // Default เป็น 0 ตาม DB
 
-  // 1. แปลงจาก Map (JSON จาก API/DB) มาเป็น Object ใน Flutter
-  factory GuideModel.fromMap(Map<String, dynamic> map) {
-    return GuideModel(
-      guides_id: map['guides_id'],
-      guides_name: map['guides_name'] ?? '',
-      guides_phonenumber: map['guides_phonenumber'] ?? '',
-      guides_email: map['guides_email'] ?? '',
-      guides_password: map['guides_password'] ?? '',
-      guides_language: map['guides_language'],
-      guides_facebook: map['guides_facebook'],
-      guides_imageprofile: map['guides_imageprofile'],
-      guides_imagelicense: map['guides_imagelicense'] ?? '',
-      guides_image_business_license: map['guides_image_business_license'] ?? '',
-      guides_province: map['guides_province'] ?? '',
-      guides_maxcus: map['guides_maxcus']?.toInt() ?? 0,
-      guides_pricepercusperday: map['guides_pricepercusperday']?.toDouble() ?? 0.0,
-      guides_status: map['guides_status']?.toInt() ?? 0,
-    );
-  }
+  // Constructor แบบว่างเพื่อให้ใช้ Cascade Operator (..) ได้
+  GuideRegistrationModel();
 
-  // 2. แปลงจาก Object ใน Flutter ไปเป็น Map (เพื่อส่งไปเก็บใน DB/API)
-  Map<String, dynamic> toMap() {
+  // ฟังก์ชันแปลงเป็น Map สำหรับส่งไป API/Database
+  Map<String, dynamic> toJson() {
     return {
-      'guides_id': guides_id,
       'guides_name': guides_name,
       'guides_phonenumber': guides_phonenumber,
       'guides_email': guides_email,
-      'guides_password': guides_password,
+      'guides_password': guides_password, 
       'guides_language': guides_language,
       'guides_facebook': guides_facebook,
       'guides_imageprofile': guides_imageprofile,
@@ -72,12 +48,4 @@ class GuideModel {
       'guides_status': guides_status,
     };
   }
-
-  // แปลงเป็น JSON String
-  String toJson() => json.encode(toMap());
-
-  // แปลงจาก JSON String กลับมาเป็น Object
-  factory GuideModel.fromJson(String source) => GuideModel.fromMap(json.decode(source));
-
-  copyWith({required String guides_imagelicense, required String guides_image_business_license}) {}
 }

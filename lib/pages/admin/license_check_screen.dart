@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:guide_finder_application/pages/admin/guide_license_screen.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class LicenseCheckScreen extends StatefulWidget {
   const LicenseCheckScreen({super.key});
@@ -9,19 +12,18 @@ class LicenseCheckScreen extends StatefulWidget {
 }
 
 class _LicenseCheckScreenState extends State<LicenseCheckScreen> {
-  final List<Map<String, String>> guides = [
-    {
-      'name': 'ไกด์ ขยันทำ',
-      'phone': '0981896321',
-      'email': 'ไกด์ ขยันทำ@gmail.com',
-    },
-    {
-      'name': 'ง่วงแล้ว แต่ยังไหว',
-      'phone': '0981896321',
-      'email': 'ง่วงแล้ว แต่ยังไหว@gmail.com',
-    },
-  ];
+  // --- 1. ตัวแปรเก็บสถานะ (State Variables) ---
+  List guides = [];
+  bool isLoading = true;
 
+  // --- 2. วงจรชีวิตของ Widget (Lifecycle) ---
+  @override
+  void initState() {
+    super.initState();
+    fetchGuides();
+  }
+
+  // --- 3. ส่วนการสร้างหน้าจอ (UI Build) ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -33,8 +35,6 @@ class _LicenseCheckScreenState extends State<LicenseCheckScreen> {
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
@@ -45,65 +45,65 @@ class _LicenseCheckScreenState extends State<LicenseCheckScreen> {
             ),
           ),
         ),
-        centerTitle: false,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
-            const Center(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : guides.isEmpty
+          ? const Center(
               child: Text(
-                "ตรวจสอบใบอนุญาต (ไกด์)",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey,
-                ),
+                "ไม่มีไกด์รอตรวจสอบ",
+                style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
-            ),
-            const SizedBox(height: 20),
-            Column(
-              children: guides.map((guide) {
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: guides.length,
+              itemBuilder: (context, index) {
+                final guide = guides[index];
+
                 return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: const [
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
                       BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 2,
-                        offset: Offset(0, 1),
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              guide['name']!,
+                              guide['guides_name'] ?? 'ไม่ระบุชื่อ',
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
+                                color: Colors.black87,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              guide['phone']!,
-                              style: const TextStyle(fontSize: 14),
+                            Row(
+                              children: [
+                                const SizedBox(width: 6),
+                                Text(
+                                  guide['guides_phonenumber'] ?? '-',
+                                  style: const TextStyle(color: Colors.grey),
+                                ),
+                              ],
                             ),
                             Text(
-                              guide['email']!,
+                              guide['guides_email'] ?? '-',
                               style: const TextStyle(
-                                fontSize: 14,
-                                color: Colors.black87,
+                                fontSize: 13,
+                                color: Colors.blueGrey,
                                 decoration: TextDecoration.underline,
                               ),
                             ),
@@ -112,30 +112,63 @@ class _LicenseCheckScreenState extends State<LicenseCheckScreen> {
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.lightBlue,
+                          backgroundColor: const Color(0xFF89B6ED),
                           foregroundColor: Colors.white,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 10,
+                          ),
                         ),
                         onPressed: () {
-                          Navigator.pushReplacement(
+                          Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const GuideLicenseScreen(),
+                              builder: (_) => GuideLicenseScreen(
+                                guideId: guide['guides_id'],
+                              ),
                             ),
-                          );
+                          ).then(
+                            (_) => fetchGuides(),
+                          ); // รีเฟรชข้อมูลเมื่อกลับหน้าเดิม
                         },
-                        child: const Text('ตรวจสอบ'),
+                        child: const Text(
+                          'ตรวจสอบ',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 );
-              }).toList(),
+              },
             ),
-          ],
-        ),
-      ),
     );
+  }
+
+  // --- 4. ส่วนของ Logic และฟังก์ชัน (ย้ายมาไว้ล่างสุดของ Class) ---
+  void fetchGuides() async {
+    try {
+      final response = await http.get(
+        Uri.parse("${ApiEndpoints.getAllGuides}?status=pending"),
+      );
+      final data = json.decode(response.body);
+      if (mounted) {
+        setState(() {
+          guides = data['data'] ?? [];
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+      debugPrint("Error fetchGuides: $e");
+    }
   }
 }

@@ -1,8 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/Modeldata/guide_model.dart';
 import 'package:image_picker/image_picker.dart';
-// สมมติว่าไฟล์ถัดไปของคุณชื่อนี้
-import 'package:guide_finder_application/pages/guide/register_tourism_guide_license.dart'; 
+
+import 'package:guide_finder_application/pages/guide/register_tourism_guide_license.dart';
 
 class RegisterGuide extends StatefulWidget {
   const RegisterGuide({super.key});
@@ -12,7 +13,7 @@ class RegisterGuide extends StatefulWidget {
 }
 
 class _RegisterGuideState extends State<RegisterGuide> {
-  File? image;
+  File? guides_imageprofile;
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
@@ -20,7 +21,8 @@ class _RegisterGuideState extends State<RegisterGuide> {
   final TextEditingController facebookController = TextEditingController();
   final TextEditingController languageController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   // ปรับแต่ง Input ให้เหมือนรูป (ขอบมนและเส้นบางสีเทาอ่อน)
   InputDecoration _inputDecoration() {
@@ -53,7 +55,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
 
     if (pickedFile != null) {
       setState(() {
-        image = File(pickedFile.path);
+       guides_imageprofile = File(pickedFile.path);
       });
     }
   }
@@ -73,18 +75,14 @@ class _RegisterGuideState extends State<RegisterGuide> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFBFBFB), 
+      backgroundColor: const Color(0xFFFBFBFB),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         centerTitle: false,
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
+            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
@@ -124,13 +122,19 @@ class _RegisterGuideState extends State<RegisterGuide> {
                       height: 120,
                       decoration: BoxDecoration(
                         color: const Color(0xFFD9D9D9),
-                        borderRadius: BorderRadius.circular(40), // โค้งมนกว้างแบบในรูป
+                        borderRadius: BorderRadius.circular(
+                          40,
+                        ), // โค้งมนกว้างแบบในรูป
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(40),
-                        child: (image != null)
-                            ? Image.file(image!, fit: BoxFit.cover)
-                            : const Icon(Icons.person, size: 90, color: Colors.white),
+                        child: (guides_imageprofile != null)
+                            ? Image.file(guides_imageprofile!, fit: BoxFit.cover)
+                            : const Icon(
+                                Icons.person,
+                                size: 90,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                     Positioned(
@@ -144,7 +148,11 @@ class _RegisterGuideState extends State<RegisterGuide> {
                             color: Color(0xFF8BB8F1),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.edit, size: 20, color: Colors.white),
+                          child: const Icon(
+                            Icons.edit,
+                            size: 20,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -157,7 +165,10 @@ class _RegisterGuideState extends State<RegisterGuide> {
               // Form Group
               Text('ชื่อจริง นามสกุล', style: _labelStyle()),
               const SizedBox(height: 6),
-              TextField(controller: nameController, decoration: _inputDecoration()),
+              TextField(
+                controller: nameController,
+                decoration: _inputDecoration(),
+              ),
 
               const SizedBox(height: 18),
 
@@ -183,13 +194,22 @@ class _RegisterGuideState extends State<RegisterGuide> {
 
               Text('ช่องทางติดต่อ Facebook', style: _labelStyle()),
               const SizedBox(height: 6),
-              TextField(controller: facebookController, decoration: _inputDecoration()),
+              TextField(
+                controller: facebookController,
+                decoration: _inputDecoration(),
+              ),
 
               const SizedBox(height: 18),
 
-              Text('ภาษาที่สื่อสารได้ (เลือกภาษาที่สามารถสื่อสารได้)', style: _labelStyle()),
+              Text(
+                'ภาษาที่สื่อสารได้ (เลือกภาษาที่สามารถสื่อสารได้)',
+                style: _labelStyle(),
+              ),
               const SizedBox(height: 6),
-              TextField(controller: languageController, decoration: _inputDecoration()),
+              TextField(
+                controller: languageController,
+                decoration: _inputDecoration(),
+              ),
 
               const SizedBox(height: 18),
 
@@ -220,11 +240,23 @@ class _RegisterGuideState extends State<RegisterGuide> {
                   height: 45,
                   child: ElevatedButton(
                     onPressed: () {
-                      // ส่งข้อมูลไปยังหน้า RegisterGuide2
+                      // 1. สร้างก้อนข้อมูล (Object) จาก Class Model
+                      GuideRegistrationModel data = GuideRegistrationModel()
+                        ..guides_name = nameController.text
+                        ..guides_phonenumber = phoneController.text
+                        ..guides_email = emailController.text
+                        ..guides_password = passwordController.text
+                        ..guides_language = languageController.text
+                        ..guides_facebook = facebookController.text
+                        ..file_guides_imageprofile = guides_imageprofile 
+                        ..guides_status = 0;
+
+                      // 2. ส่ง data ก้อนนี้ไปที่หน้าถัดไป
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const RegisterGuide2(),
+                          builder: (context) =>
+                              RegisterGuide2(registrationData: data),
                         ),
                       );
                     },

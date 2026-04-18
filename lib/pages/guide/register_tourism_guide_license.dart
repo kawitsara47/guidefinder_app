@@ -1,30 +1,42 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/Modeldata/guide_model.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:guide_finder_application/pages/guide/register_select_province.dart'; 
 
 class RegisterGuide2 extends StatefulWidget {
-  const RegisterGuide2({super.key});
+  // รับข้อมูลจากหน้าแรกมาผ่าน Constructor
+  final GuideRegistrationModel registrationData;
+  
+  const RegisterGuide2({super.key, required this.registrationData});
 
   @override
   State<RegisterGuide2> createState() => _RegisterGuide2State();
 }
 
 class _RegisterGuide2State extends State<RegisterGuide2> {
+  // สร้างตัวแปรภายในเพื่อจัดการไฟล์ภาพ
   File? _guideLicense;
   File? _businessLicense;
 
   // ฟังก์ชันเลือกรูปภาพจาก Gallery
   Future<void> _pickImage(bool isGuideLicense) async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    final pickedFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80, // ลดขนาดไฟล์ลงเล็กน้อยเพื่อประหยัดพื้นที่ Storage
+    );
 
     if (pickedFile != null) {
       setState(() {
         if (isGuideLicense) {
           _guideLicense = File(pickedFile.path);
+          // อัปเดตไฟล์ลงใน Model
+          widget.registrationData.file_guides_imagelicense = _guideLicense;
         } else {
           _businessLicense = File(pickedFile.path);
+          // อัปเดตไฟล์ลงใน Model
+          widget.registrationData.file_guides_image_business_license = _businessLicense;
         }
       });
     }
@@ -33,23 +45,17 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // สีพื้นหลังขาวนวลตามที่กำหนด
       backgroundColor: const Color(0xFFFBFBFB), 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         centerTitle: false,
-        leading: IconButton(
-          // เปลี่ยนเป็นลูกศรแบบมีก้าน (arrow_back) ตามที่เลือก
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 26),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [
-              Color(0xFF6A1B9A), // ม่วง
-              Color(0xFF1976D2), // น้ำเงิน
-              Color(0xFF00BCD4), // ฟ้า
+              Color(0xFF6A1B9A),
+              Color(0xFF1976D2),
+              Color(0xFF00BCD4),
             ],
           ).createShader(bounds),
           child: const Text(
@@ -95,16 +101,26 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
             
             const SizedBox(height: 50),
             
-            // ปุ่มถัดไปเพื่อไปหน้า RegisterGuidePage
+            // ปุ่มถัดไป
             SizedBox(
               width: 160,
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
+                  // เช็คเบื้องต้นว่าอัปโหลดรูปหรือยัง (ถ้าจำเป็น)
+                  if (_guideLicense == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('กรุณาอัปโหลดใบอนุญาตมัคคุเทศก์')),
+                    );
+                    return;
+                  }
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const RegisterGuidePage(),
+                      builder: (context) => RegisterGuidePage(
+                        registrationData: widget.registrationData,
+                      ),
                     ),
                   );
                 },
@@ -130,6 +146,9 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
       ),
     );
   }
+
+
+  // Widget ภายในคลาสสำหรับสร้างกล่องอัปโหลดรูปภาพ
 }
 
   // Widget สำหรับสร้างกล่องอัปโหลดรูปภาพ
@@ -163,18 +182,28 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
           child: imageFile != null
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(15),
-                  child: Image.file(imageFile, fit: BoxFit.cover),
+                  child: Image.file(
+                    imageFile, 
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                  ),
                 )
-              : null,
+              : const Center(
+                  child: Icon(
+                    Icons.cloud_upload_outlined,
+                    color: Color(0xffE0E0E0),
+                    size: 50,
+                  ),
+                ),
         ),
         const SizedBox(height: 15),
         Center(
           child: OutlinedButton.icon(
             onPressed: onTap,
             icon: const Icon(Icons.image_outlined, size: 22),
-            label: const Text(
-              "เพิ่มรูปภาพ",
-              style: TextStyle(fontSize: 15),
+            label: Text(
+              imageFile == null ? "เพิ่มรูปภาพ" : "เปลี่ยนรูปภาพ",
+              style: const TextStyle(fontSize: 15),
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xff8DB4EB),
@@ -189,5 +218,4 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
       ],
     );
   }
-
-
+}

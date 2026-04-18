@@ -147,7 +147,11 @@ class _RegisterGuide2State extends State<RegisterGuide2> {
     );
   }
 
+
   // Widget ภายในคลาสสำหรับสร้างกล่องอัปโหลดรูปภาพ
+}
+
+  // Widget สำหรับสร้างกล่องอัปโหลดรูปภาพ
   Widget _buildUploadBox({
     required String label,
     required File? imageFile,

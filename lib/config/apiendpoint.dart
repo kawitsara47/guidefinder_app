@@ -15,6 +15,8 @@ class ApiEndpoints {
   static const String registerGuide = "$_baseUrl/guide/register_guides";
   static String approveGuide(String gid) => "$_baseUrl/guide/approve/$gid";
   static String rejectGuide(String gid) => "$_baseUrl/guide/reject/$gid";
+  static String getGuideById(String gid) =>"$_baseUrl/guide/guides/$gid";
+
 
   // --- หมวดหมู่ Location (/location) ---
   static const String locations = "$_baseUrl/location/location"; 

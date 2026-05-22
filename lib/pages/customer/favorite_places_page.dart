@@ -1,5 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/customer/navber.dart';
+import 'package:http/http.dart' as http;
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:guide_finder_application/Modeldata/session.dart';
+import 'package:guide_finder_application/pages/customer/place_detail_page.dart';
 
 class FavoritePlacesPage extends StatefulWidget {
   const FavoritePlacesPage({super.key});
@@ -9,13 +13,17 @@ class FavoritePlacesPage extends StatefulWidget {
 }
 
 class _FavoritePlacesPageState extends State<FavoritePlacesPage> {
-  int _selectedIndex = 2; // ค่า default tab "favorite"
+  List favorites = [];
+  bool isLoading = false;
+  bool isFirstLoad = true;
 
-  void _onDestinationSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-    // TODO: เพิ่ม logic การเปลี่ยนหน้า ตาม index ที่เลือก
+  @override
+  void initState() {
+    super.initState();
+    if (favorites.isEmpty && isFirstLoad) {
+      isLoading = true;
+    }
+    fetchFavorites();
   }
 
   @override
@@ -28,125 +36,216 @@ class _FavoritePlacesPageState extends State<FavoritePlacesPage> {
         automaticallyImplyLeading: false,
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 26,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
           ),
         ),
-        centerTitle: false,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Center(
-              child: Text(
-                'สถานที่ท่องเที่ยวที่ถูกใจ',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
 
-            // น้ำตกทีลอซู จังหวัดตาก
-            Column(
-              children: [
-                ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      "https://s359.kapook.com/pagebuilder/7fb0976d-5275-4588-8a4e-1144b0af60e1.jpg",
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                    ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : favorites.isEmpty
+              ? RefreshIndicator(
+                  onRefresh: fetchFavorites,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(height: 200),
+                      Center(child: Text("ไม่มีสถานที่โปรด")),
+                    ],
                   ),
-                  title: const Text("น้ำตกทีลอซู จังหวัดตาก"),
-                ),
-                const Divider(),
-              ],
-            ),
+                )
+              : RefreshIndicator(
+                  onRefresh: fetchFavorites,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Text(
+                              "สถานที่ท่องเที่ยวที่ถูกใจ",
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
 
-            // อุทยานพระพิฆเนศ จังหวัดนครนายก
-            Column(
-              children: [
-                ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkN_UWqVVVTIQJ5nOZ_Bw2Mr0mNF1lxZeqMg&s",
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  title: const Text("อุทยานพระพิฆเนศ จังหวัดนครนายก"),
-                ),
-                const Divider(),
-              ],
-            ),
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final item = favorites[index];
 
-            // วัดไตรมิตรวิทยารามวรวิหาร กรุงเทพมหานคร
-            Column(
-              children: [
-                ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      "https://travel.mthai.com/app/uploads/2012/01/DPP-0037.jpg",
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  title: const Text("วัดไตรมิตรวิทยารามวรวิหาร กรุงเทพมหานคร"),
-                ),
-                const Divider(),
-              ],
-            ),
+                            return Column(
+                              children: [
+                                Dismissible(
+                                  key: Key(item["favorite_id"].toString()),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 20),
+                                    color: Colors.red,
+                                    child: const Icon(Icons.delete, color: Colors.white),
+                                  ),
+                                  confirmDismiss: (_) async {
+                                    return await showDialog(
+                                      context: context,
+                                      builder: (_) => AlertDialog(
+                                        title: const Text("ยืนยันลบ"),
+                                        content: const Text("ต้องการลบรายการนี้หรือไม่?"),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(context, false),
+                                            child: const Text("ยกเลิก"),
+                                          ),
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(context, true),
+                                            child: const Text("ลบ"),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                  onDismissed: (_) {
+                                    deleteFavorite(
+                                      item["favorite_id"],
+                                      item["location_id"],
+                                    );
+                                  },
+                                  child: ListTile(
+                                    leading: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.network(
+                                        item["travel_image"] ?? "",
+                                        width: 60,
+                                        height: 60,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(Icons.image),
+                                      ),
+                                    ),
+                                    title: Text(item["travel_name"] ?? "ไม่มีชื่อ"),
+                                    subtitle: Text(
+                                      item["travel_detail"] ?? "",
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.arrow_forward_ios,
+                                      size: 16,
+                                      color: Colors.grey,
+                                    ),
+                                    onTap: () async {
+                                      final result = await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => PlaceDetailPage(
+                                            locationId: item["location_id"],
+                                            onBack: fetchFavorites,
+                                          ),
+                                        ),
+                                      );
 
-            // หาดถ้ำพระนาง จังหวัดกระบี่
-            Column(
-              children: [
-                ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      "https://teawlay.com/wp-content/uploads/4-island-14-700x450.jpg",
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                    ),
+                                      if (result == true) {
+                                        fetchFavorites();
+                                      }
+                                    },
+                                  ),
+                                ),
+                                Divider(color: Colors.grey.shade300),
+                              ],
+                            );
+                          },
+                          childCount: favorites.length,
+                        ),
+                      ),
+                    ],
                   ),
-                  title: const Text("หาดถ้ำพระนาง จังหวัดกระบี่"),
                 ),
-                const Divider(),
-              ],
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: CustomNavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationSelected,
-        screenSize: MediaQuery.of(context).size,
-      ),
     );
+  }
+
+  Future<void> fetchFavorites() async {
+    try {
+      final cusId = await Session.getCustomerId();
+
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.getFavoritePlaces(cusId)),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (data["success"] == true) {
+          if (!mounted) return;
+          setState(() {
+            favorites = List.from(data["data"]);
+            isLoading = false;
+            isFirstLoad = false;
+          });
+        } else {
+          if (!mounted) return;
+          setState(() {
+            favorites = [];
+            isLoading = false;
+            isFirstLoad = false;
+          });
+        }
+      } else {
+        if (!mounted) return;
+        setState(() {
+          isLoading = false;
+          isFirstLoad = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+        isFirstLoad = false;
+      });
+    }
+  }
+
+  Future<void> deleteFavorite(int favoriteId, int locationId) async {
+    try {
+      setState(() {
+        favorites.removeWhere(
+          (e) => e["favorite_id"] == favoriteId,
+        );
+      });
+
+      final response = await http.delete(
+        Uri.parse(ApiEndpoints.deleteFavoritePlace(favoriteId)),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("ลบรายการสำเร็จ")),
+        );
+      } else {
+        fetchFavorites();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("ลบไม่สำเร็จ")),
+        );
+      }
+    } catch (e) {
+      fetchFavorites();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("เกิดข้อผิดพลาด")),
+      );
+    }
   }
 }

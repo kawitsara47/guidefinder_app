@@ -1,157 +1,246 @@
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/customer/navber.dart';
+import 'package:guide_finder_application/Modeldata/travel_location_model.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:http/http.dart' as http;
 
 class PlaceSearchPage extends StatefulWidget {
-  const PlaceSearchPage({super.key});
+  final VoidCallback onBack;
+  final Function(dynamic) onPlaceTap;
+
+  const PlaceSearchPage({
+    super.key,
+    required this.onBack,
+    required this.onPlaceTap,
+  });
 
   @override
   State<PlaceSearchPage> createState() => _PlaceSearchPageState();
 }
 
 class _PlaceSearchPageState extends State<PlaceSearchPage> {
-  int _selectedIndex = 0;
+  List<TravelLocation> _locations = [];
+  bool _isLoading = false;
 
-  void _onDestinationSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    fetchLocations("");
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ).createShader(bounds),
-          child: const Text(
-            'GuideFinderApp',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              decoration: InputDecoration(
-                hintText: "ค้นหาจากจังหวัด",
-                prefixIcon: const Icon(Icons.search),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(color: Colors.blue),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide(color: Colors.blue.shade700, width: 2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: ListView(
+      backgroundColor: Colors.white,
+
+      body: Column(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
                 children: [
-                  // การ์ดสถานที่ 1
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    clipBehavior: Clip.antiAlias,
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 100,
-                          height: 80,
-                          child: Image.network(
-                            "https://static.thairath.co.th/media/dFQROr7oWzulq5Fa5Bgh0naRb8RxxtjnB9uJ6h2k9ei9TcFslYtiPE9t80k2eduqmwI.jpg",
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                "พระบรมธาตุนาดูน",
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                              Text(
-                                "จังหวัดมหาสารคาม",
-                                style: TextStyle(color: Colors.grey, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // การ์ดสถานที่ 2
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    clipBehavior: Clip.antiAlias,
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 100,
-                          height: 80,
-                          child: Image.network(
-                            "https://mahasarakham.prd.go.th/th/file/get/type/thumbnail/file/20221123c81e728d9d4c2f636f067f89cc14862c091342.jpg",
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                "วัดพุทธวนาราม",
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                              Text(
-                                "จังหวัดมหาสารคาม",
-                                style: TextStyle(color: Colors.grey, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  ShaderMask(
+                    shaderCallback: (bounds) {
+                      return const LinearGradient(
+                        colors: [
+                          Color(0xFF6A1B9A),
+                          Color(0xFF1976D2),
+                          Color(0xFF00BCD4),
+                        ],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ).createShader(bounds);
+                    },
+                    child: const Text(
+                      'GuideFinderApp',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: CustomNavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationSelected,
-        screenSize: MediaQuery.of(context).size,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
+            child: TextField(
+              controller: _searchController,
+              onChanged: fetchLocations,
+
+              decoration: InputDecoration(
+                hintText: "ค้นหาจากจังหวัด",
+
+                prefixIcon: const Icon(Icons.search, color: Colors.blue),
+
+                filled: true,
+                fillColor: Colors.grey[50],
+
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(25),
+
+                  borderSide: const BorderSide(
+                    color: Color(0xFF90CAF9),
+                    width: 1.5,
+                  ),
+                ),
+
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(25),
+
+                  borderSide: const BorderSide(color: Colors.blue, width: 2),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _locations.isEmpty
+                ? const Center(
+                    child: Text(
+                      "ไม่พบข้อมูล",
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(25),
+
+                    itemCount: _locations.length,
+
+                    separatorBuilder: (context, index) {
+                      return const Divider(
+                        height: 40,
+                        color: Color(0xFFF5F5F5),
+                      );
+                    },
+
+                    itemBuilder: (context, index) {
+                      final item = _locations[index];
+
+                      return InkWell(
+                        onTap: () {
+                          widget.onPlaceTap(item);
+                        },
+
+                        child: Row(
+                          children: [
+                            /// IMAGE
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(15),
+
+                              child: Image.network(
+                                item.locationImage1 ?? "",
+
+                                width: 90,
+                                height: 90,
+
+                                fit: BoxFit.cover,
+
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 90,
+                                    height: 90,
+
+                                    color: Colors.grey[200],
+
+                                    child: const Icon(
+                                      Icons.image_not_supported,
+                                      color: Colors.grey,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(width: 20),
+
+                            /// DETAIL
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+
+                                children: [
+                                  Text(
+                                    item.travelName,
+
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+
+                                  const SizedBox(height: 5),
+
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on,
+                                        size: 16,
+                                        color: Colors.redAccent,
+                                      ),
+
+                                      const SizedBox(width: 4),
+
+                                      Text(
+                                        "จังหวัด${item.locationProvince}",
+
+                                        style: TextStyle(
+                                          color: Colors.grey[600],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            /// ARROW
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 16,
+                              color: Colors.grey,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
+  }
+
+  Future<void> fetchLocations(String query) async {
+    setState(() => _isLoading = true);
+
+    try {
+      var url = Uri.parse(
+        "${ApiEndpoints.locationTravel}?search=${Uri.encodeComponent(query)}",
+      );
+
+      var response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        setState(() {
+          _locations = travelLocationFromJson(response.body);
+          _isLoading = false;
+        });
+      } else {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+    }
   }
 }

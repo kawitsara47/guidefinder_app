@@ -33,43 +33,50 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
       return const Scaffold(body: Center(child: Text("ไม่พบข้อมูล")));
     }
 
+    // Palette สีตามแบบ UI
+    const logoPurple = Color(0xFF8E44AD);
+    const primaryBlue = Color(0xFF7FB3D5);
+    const textGray = Color(0xFF7F8C8D);
+    const borderRed = Color(0xFFE74C3C);
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFDFEFE),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
-        centerTitle:
-            false, // ปรับเป็น false เพื่อให้เราควบคุมตำแหน่งเองได้แม่นยำขึ้น
-        automaticallyImplyLeading: false, // ลบไอคอนย้อนกลับอัตโนมัติออก
-        title: Container(
-          padding: const EdgeInsets.only(
-            left: 8,
-          ), // ขยับโลโก้เข้ามาด้านใน (ปรับตัวเลขตามต้องการ)
+        surfaceTintColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8),
           child: ShaderMask(
+            blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) => const LinearGradient(
-              colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
+              colors: [Color(0xFF8E44AD), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds),
             child: const Text(
               'GuideFinderApp',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
           ),
         ),
       ),
+
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const SizedBox(height: 20),
+            // --- Section: ข้อมูลพื้นฐาน ---
             const Text(
               "ข้อมูลพื้นฐาน",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 18,
+                color: textGray,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 12),
+
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -77,9 +84,9 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 15,
-                    spreadRadius: 2,
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -90,43 +97,74 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
                     width: 70,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF8BB4F8),
+                      color: const Color(0xFF7FB3D5).withOpacity(0.8),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
-                      Icons.person_outline,
-                      size: 50,
-                      color: Colors.white,
-                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child:
+                        (guide?['profile_image'] != null &&
+                            guide?['profile_image'] != 'null' &&
+                            guide?['profile_image']
+                                    .toString()
+                                    .trim()
+                                    .isNotEmpty ==
+                                true)
+                        ? Image.network(
+                            guide?['profile_image'].toString() ?? '',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.account_box,
+                                size: 50,
+                                color: Colors.white,
+                              );
+                            },
+                          )
+                        : const Icon(
+                            Icons.account_box,
+                            size: 50,
+                            color: Colors.white,
+                          ),
                   ),
-                  const SizedBox(width: 15),
+
+                  const SizedBox(width: 16),
+
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          guide?['name'] ?? '-',
+                          "คุณ ${guide?['name'] ?? '-'}",
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            color: Colors.black87,
                           ),
                         ),
+
+                        const SizedBox(height: 4),
+
                         Text(
-                          guide?['phone'] ?? '-',
-                          style: const TextStyle(color: Colors.black87),
-                        ),
-                        Text(
-                          guide?['email'] ?? '-',
+                          "${guide?['phone'] ?? '-'}",
                           style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
+                            color: textGray,
+                            fontSize: 14,
                           ),
                         ),
+
+                        Text(
+                          "${guide?['email'] ?? '-'}",
+                          style: const TextStyle(
+                            color: textGray,
+                            fontSize: 14,
+                          ),
+                        ),
+
                         Text(
                           "ภาษาที่สื่อสาร : ${guide?['language'] ?? '-'}",
                           style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
+                            color: textGray,
+                            fontSize: 14,
                           ),
                         ),
                       ],
@@ -136,172 +174,226 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
               ),
             ),
 
-            const SizedBox(height: 30),
-            const Text(
-              "รายละเอียด",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 140), // เว้นระยะตามรูป
+            const SizedBox(height: 40),
 
+            // --- Section: ใบอนุญาตมัคคุเทศก์ ---
             const Text(
               "ใบอนุญาตมัคคุเทศก์",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 18,
+                color: textGray,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+
+            const SizedBox(height: 12),
+
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+              ),
               child: Image.network(
                 guide?['guide_license'] ?? '',
                 width: double.infinity,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Image.asset(
-                  'assets/placeholder_license.png',
-                ), // ใส่รูปตัวอย่างถ้าไม่มี
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 150,
+                  color: Colors.grey.shade100,
+                  child: const Center(
+                    child: Text("ไม่สามารถโหลดรูปภาพได้"),
+                  ),
+                ),
               ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 40),
 
+            // --- Section: ใบอนุญาตธุรกิจนำเที่ยว ---
             const Text(
               "ใบอนุญาตธุรกิจนำเที่ยว",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 18,
+                color: textGray,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+
+            const SizedBox(height: 12),
+
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+              ),
               child: Image.network(
                 guide?['business_license'] ?? '',
                 width: double.infinity,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Container(
-                  height: 300,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 250,
+                  color: Colors.grey.shade100,
+                  child: const Center(
+                    child: Text("ไม่สามารถโหลดรูปภาพได้"),
                   ),
-                  child: const Center(child: Text("รูปใบอนุญาตธุรกิจ")),
                 ),
               ),
             ),
 
-            const SizedBox(height: 40),
+            const SizedBox(height: 50),
 
+            // --- Buttons ---
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(
-                        color: Color(0xFFE57373),
-                      ), // สีส้มแดงตามรูป
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: isLoading ? null : rejectGuide,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                          color: borderRed,
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      "ยกเลิก",
-                      style: TextStyle(color: Color(0xFFD32F2F)),
+                      child: const Text(
+                        "ยกเลิก",
+                        style: TextStyle(
+                          color: borderRed,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 15),
+
+                const SizedBox(width: 20),
+
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : _approveGuide,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8BB4F8), // สีฟ้าตามรูป
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: isLoading ? null : approveGuide,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryBlue,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text(
+                              "ตรวจสอบแล้ว",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                     ),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Text(
-                            "ตรวจสอบแล้ว",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 40),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
 
-  void fetchGuideDetail() async {
+  // =========================
+  // FUNCTIONS ด้านล่าง
+  // =========================
+
+  Future<void> fetchGuideDetail() async {
     try {
-      final gid = widget.guideId.toString();
-      var uri = Uri.parse(ApiEndpoints.getGuideById(gid));
+      final uri = Uri.parse(
+        ApiEndpoints.getGuideById(
+          int.parse(widget.guideId.toString()),
+        ),
+      );
+
       final response = await http.get(uri);
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final raw = data['data'];
+        final raw = jsonDecode(response.body)['data'];
+
         setState(() {
           guide = {
             'name': raw['guides_name'],
             'phone': raw['guides_phonenumber'],
             'email': raw['guides_email'],
             'language': raw['guides_language'],
+            'profile_image':
+                raw['guides_imageprofile'] ?? raw['guides_image'],
             'guide_license': raw['guides_imagelicense'],
-            'business_license': raw['guides_image_business_license'],
+            'business_license':
+                raw['guides_image_business_license'],
           };
+
           isPageLoading = false;
         });
-      } else {
-        throw Exception("โหลดไม่สำเร็จ");
       }
     } catch (e) {
       setState(() => isPageLoading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("โหลดข้อมูลไม่สำเร็จ: $e")));
-      }
     }
   }
 
-  void _approveGuide() async {
+  // ✅ approve
+  Future<void> approveGuide() async {
     setState(() => isLoading = true);
+
     try {
-      final gid = widget.guideId.toString();
-      var uri = Uri.parse(ApiEndpoints.approveGuide(gid));
-      final response = await http.post(uri);
-      final data = jsonDecode(response.body);
+      await http.post(
+        Uri.parse(
+          ApiEndpoints.approveGuide(
+            widget.guideId.toString(),
+          ),
+        ),
+      );
 
       if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['message'] ?? "อนุมัติสำเร็จ")),
-        );
-        Navigator.pop(context, true);
-      } else {
-        throw Exception(data['message']);
-      }
+      Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Error: $e")));
-      }
+      debugPrint("approve error: $e");
     }
-    if (mounted) setState(() => isLoading = false);
+
+    setState(() => isLoading = false);
+  }
+
+  // ❌ reject
+  Future<void> rejectGuide() async {
+    setState(() => isLoading = true);
+
+    try {
+      final uri = Uri.parse(
+        ApiEndpoints.rejectGuide(
+          widget.guideId.toString(),
+        ),
+      );
+
+      await http.put(uri);
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      debugPrint("reject error: $e");
+    }
+
+    setState(() => isLoading = false);
   }
 }

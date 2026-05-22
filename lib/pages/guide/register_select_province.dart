@@ -25,6 +25,7 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         elevation: 0,
         backgroundColor: Colors.white,
         title: ShaderMask(
@@ -33,7 +34,11 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
@@ -46,33 +51,51 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
             const Center(
               child: Text(
                 'ข้อมูลรายละเอียดอื่นๆ',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xff545454)),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xff545454),
+                ),
               ),
             ),
             const SizedBox(height: 40),
-            
-            const Text('เลือกจังหวัดที่ให้บริการ', style: TextStyle(color: Colors.grey, fontSize: 14)),
+
+            const Text(
+              'เลือกจังหวัดที่ให้บริการ',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: const Offset(0, 5))],
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   isExpanded: true,
                   hint: const Text('เลือกจังหวัด'),
                   value: selectedProvince,
-                  items: thaiProvinces.map((p) => DropdownMenuItem(value: p, child: Text(p))).toList(),
+                  items: thaiProvinces
+                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                      .toList(),
                   onChanged: (val) => setState(() => selectedProvince = val),
                 ),
               ),
             ),
 
             const SizedBox(height: 40),
-            const Text('อัตราค่าบริการ', style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const Text(
+              'อัตราค่าบริการ',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
             const SizedBox(height: 20),
             _buildPriceRow('จำนวนลูกค้าสูงสุด (คน)', maxPeopleController),
             const SizedBox(height: 20),
@@ -87,9 +110,17 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
                   onPressed: _handleRegister,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xff8DB9F2),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  child: const Text('สมัครสมาชิก', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'สมัครสมาชิก',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -114,8 +145,14 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Colors.grey)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Colors.blue)),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Colors.grey),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Colors.blue),
+              ),
             ),
           ),
         ),
@@ -131,13 +168,17 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         title: const Text('ลงทะเบียนสำเร็จ'),
-        content: const Text('ข้อมูลของคุณถูกส่งเข้าระบบแล้ว\nกรุณารอการตรวจสอบและอนุมัติจากเจ้าหน้าที่'),
+        content: const Text(
+          'ข้อมูลของคุณถูกส่งเข้าระบบแล้ว\nกรุณารอการตรวจสอบและอนุมัติจากเจ้าหน้าที่',
+        ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (context) => const Login()));
+                context,
+                MaterialPageRoute(builder: (context) => const Login()),
+              );
             },
             child: const Text('ตกลง'),
           ),
@@ -151,8 +192,8 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message), 
-        backgroundColor: Colors.redAccent,
+        content: Text(message),
+        backgroundColor: Colors.black,
         behavior: SnackBarBehavior.floating, // ทำให้ดูทันสมัยขึ้น
       ),
     );
@@ -161,8 +202,8 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
   // ใช้ void เพราะเรียกจาก onPressed และมี async/await ภายใน
   void _handleRegister() async {
     // 1. Validation: ตรวจสอบความครบถ้วนของข้อมูลก่อนส่ง
-    if (selectedProvince == null || 
-        maxPeopleController.text.trim().isEmpty || 
+    if (selectedProvince == null ||
+        maxPeopleController.text.trim().isEmpty ||
         priceController.text.trim().isEmpty) {
       _showErrorSnackBar('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
@@ -179,7 +220,6 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
 
     try {
       // 3. Request Setup: เตรียมส่งข้อมูลแบบ Multipart
-      // ตรวจสอบ IP: 10.0.2.2 (Android Emulator) หรือ IP เครื่องคอมหากใช้มือถือจริง
       var uri = Uri.parse(ApiEndpoints.registerGuide);
       var request = http.MultipartRequest('POST', uri);
 
@@ -196,41 +236,48 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
         'guides_maxcus': maxPeopleController.text.trim(),
         'guides_pricepercusperday': priceController.text.trim(),
       };
-      
+
       request.fields.addAll(fields);
 
-      
       // รูปโปรไฟล์
       if (widget.registrationData.file_guides_imageprofile != null) {
-        request.files.add(await http.MultipartFile.fromPath(
-          'guides_imageprofile', // ชื่อ Key ที่ส่งไป Server
-          widget.registrationData.file_guides_imageprofile!.path,
-        ));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'guides_imageprofile', // ชื่อ Key ที่ส่งไป Server
+            widget.registrationData.file_guides_imageprofile!.path,
+          ),
+        );
       }
-      
+
       // บัตรใบอนุญาตมัคคุเทศก์
       if (widget.registrationData.file_guides_imagelicense != null) {
-        request.files.add(await http.MultipartFile.fromPath(
-          'guides_imagelicense', 
-          widget.registrationData.file_guides_imagelicense!.path,
-        ));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'guides_imagelicense',
+            widget.registrationData.file_guides_imagelicense!.path,
+          ),
+        );
       }
 
       // ใบอนุญาตประกอบธุรกิจ (ถ้ามี)
       if (widget.registrationData.file_guides_image_business_license != null) {
-        request.files.add(await http.MultipartFile.fromPath(
-          'guides_image_business_license', 
-          widget.registrationData.file_guides_image_business_license!.path,
-        ));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'guides_image_business_license',
+            widget.registrationData.file_guides_image_business_license!.path,
+          ),
+        );
       }
       // 4. Execution: ส่งข้อมูลไปยัง API
       // กำหนด Timeout เพื่อไม่ให้แอปค้างนานเกินไปหากเซิร์ฟเวอร์ไม่ตอบสนอง
-      var streamedResponse = await request.send().timeout(const Duration(seconds: 30));
+      var streamedResponse = await request.send().timeout(
+        const Duration(seconds: 30),
+      );
       var response = await http.Response.fromStream(streamedResponse);
 
       // ปิด Loading Dialog
       if (!mounted) return;
-      Navigator.pop(context); 
+      Navigator.pop(context);
 
       // 5. Result Handling: ตรวจสอบสถานะการตอบกลับ
       if (response.statusCode == 201 || response.statusCode == 200) {
@@ -248,10 +295,10 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
     } catch (e) {
       // ปิด Loading ถ้าเกิด Exception
       if (mounted) Navigator.pop(context);
-      
+
       // พิมพ์ Error ลง Console เพื่อการตรวจสอบ (Debug)
-      print("Registration Error: $e"); 
-      
+      print("Registration Error: $e");
+
       _showErrorSnackBar('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่');
     }
   }

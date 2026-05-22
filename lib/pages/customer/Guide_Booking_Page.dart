@@ -1,387 +1,432 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:guide_finder_application/Modeldata/session.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:guide_finder_application/pages/customer/my_bookings_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:syncfusion_flutter_datepicker/datepicker.dart';
 
 class GuideBookingPage extends StatefulWidget {
-  const GuideBookingPage({super.key});
+  final int guideId;
+  final String guideName;
+  final String languages;
+  final String province;
+  final String guideImage;
+  final int locationId;
+  final String locationName;
+  final int pricePerDay;
+  final int maxPeople;
+
+  const GuideBookingPage({
+    super.key,
+    required this.guideId,
+    required this.guideName,
+    required this.languages,
+    required this.province,
+    required this.guideImage,
+    required this.locationId,
+    required this.locationName,
+    required this.pricePerDay,
+    required this.maxPeople,
+  });
 
   @override
   State<GuideBookingPage> createState() => _GuideBookingPageState();
 }
 
 class _GuideBookingPageState extends State<GuideBookingPage> {
-  int _selectedIndex = 0;
-  void _onDestinationSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  final TextEditingController _peopleController = TextEditingController(
+    text: "1",
+  );
+
+  final Color primaryBlue = const Color(0xFF1976D2);
+  // 🩵 กำหนดสีฟ้าอ่อนสำหรับปุ่มด้านล่าง
+  final Color buttonBlue = const Color(0xFF90CAF9);
+
+  DateTime startDate = DateTime.now();
+  DateTime endDate = DateTime.now();
+
+  int totalPrice = 0;
+  int totalDays = 1;
+
+  List<DateTime> unavailableDates = [];
+
+  @override
+  void initState() {
+    super.initState();
+    calculatePrice();
+    fetchUnavailableDates();
   }
 
-  // ข้อมูลจำลอง (Mock data)
-  String _startDate = '12/04/2568';
-  String _endDate = '12/04/2568';
-  String _numberOfPeople = '2';
-  String _location = 'วัดพุทธวนาราม';
-  String _province = 'มหาสารคาม';
-  String _totalPayment = '1500';
+  @override
+  void dispose() {
+    _peopleController.dispose();
+    super.dispose();
+  }
 
-  Future<void> _selectDate(BuildContext context, bool isStartDate) async {
-    // โค้ดสำหรับแสดง DatePicker ในการใช้งานจริง
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2100),
-    );
+  // ================= NORMALIZE DATE & CHECKER =================
+  DateTime normalize(DateTime d) {
+    return DateTime(d.year, d.month, d.day);
+  }
 
-    if (picked != null) {
-      // แปลงปีเป็น พ.ศ. (ค.ศ. + 543)
-      final String newDate = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year + 543}';
-      setState(() {
-        if (isStartDate) {
-          _startDate = newDate;
-        } else {
-          _endDate = newDate;
-        }
-      });
-    }
+  bool isUnavailable(DateTime date) {
+    final d = normalize(date);
+    return unavailableDates.any((x) => x == d);
   }
 
   @override
   Widget build(BuildContext context) {
-    final gradientTitle = ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ).createShader(bounds),
-      child: const Text(
-        'GuideFinderApp',
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-    );
-
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
-        title: gradientTitle,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 16),
-            const Center(
-              child: Text(
-                'การจอง',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Card แสดงข้อมูลไกด์
-            Card(
+        title: ShaderMask(
+          shaderCallback: (bounds) {
+            return const LinearGradient(
+              colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
+            ).createShader(bounds);
+          },
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
               color: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0, 
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: Colors.blue[200],
-                        borderRadius: BorderRadius.circular(12),
-                        image: const DecorationImage(
-                          image: AssetImage('assets/images/tour-guide.png'),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'คุณ ไกด์ ขยันทำ',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'ภาษาสื่อสาร : ไทย, จีน',
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
             ),
-            const SizedBox(height: 24),
+          ),
+        ),
+      ),
 
-            // ส่วนวันที่
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          children: [
+            const SizedBox(height: 20),
+
             const Text(
-              'วันที่',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _selectDate(context, true),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                        horizontal: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade200), // เพิ่มขอบ
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(
-                                Icons.calendar_today,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'วันที่เริ่มต้น',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _startDate,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _selectDate(context, false),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                        horizontal: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade200), // เพิ่มขอบ
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(
-                                Icons.calendar_today,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'วันที่สิ้นสุด',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _endDate,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              "การจอง",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+              ),
             ),
 
-            const SizedBox(height: 24),
-            // จำนวนคน
+            const SizedBox(height: 20),
+
+            // ================= CALENDAR =================
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.all(12),
+              child: SfDateRangePicker(
+                backgroundColor: Colors.white,
+
+                selectionMode: DateRangePickerSelectionMode.range,
+                minDate: DateTime.now(),
+                enablePastDates: false,
+
+                selectionShape: DateRangePickerSelectionShape.circle,
+                selectionRadius: 18,
+
+                selectionColor: primaryBlue,
+                startRangeSelectionColor: primaryBlue,
+                endRangeSelectionColor: primaryBlue,
+                rangeSelectionColor: primaryBlue.withOpacity(0.2),
+
+                selectableDayPredicate: (date) {
+                  return !isUnavailable(date);
+                },
+
+                cellBuilder:
+                    (BuildContext context, DateRangePickerCellDetails details) {
+                      final date = normalize(details.date);
+                      final unavailable = isUnavailable(date);
+
+                      return Container(
+                        margin: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: unavailable
+                              ? Colors.red.withOpacity(0.20)
+                              : Colors.transparent,
+                          border: unavailable
+                              ? Border.all(color: Colors.red, width: 1)
+                              : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          date.day.toString(),
+                          style: TextStyle(
+                            color: unavailable ? Colors.red : Colors.black,
+                            fontWeight: unavailable
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      );
+                    },
+
+                onSelectionChanged: (args) {
+                  if (args.value is PickerDateRange) {
+                    final range = args.value;
+
+                    if (range.startDate != null && range.endDate != null) {
+                      setState(() {
+                        startDate = range.startDate!;
+                        endDate = range.endDate!;
+                      });
+                      calculatePrice();
+                    }
+                  }
+                },
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // ================= PEOPLE =================
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'จำนวนคน',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  "จำนวนคน",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
-                Container(
-                  width: 100, 
-                  height: 40,
-                  alignment: Alignment.centerRight,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade300), // เพิ่มขอบให้เห็นชัดขึ้น
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Text(
-                      _numberOfPeople,
-                      style: const TextStyle(fontSize: 16),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: decreasePeople,
+                      icon: Icon(
+                        Icons.remove_circle,
+                        color: primaryBlue,
+                        size: 32,
+                      ),
                     ),
-                  ),
+                    SizedBox(
+                      width: 60,
+                      child: TextField(
+                        controller: _peopleController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textAlign: TextAlign.center,
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                        ),
+                        onChanged: (_) => calculatePrice(),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: increasePeople,
+                      icon: Icon(
+                        Icons.add_circle,
+                        color: primaryBlue,
+                        size: 32,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
 
-            const Divider(height: 32, thickness: 1),
+            const SizedBox(height: 20),
 
-            // สถานที่
-            const Text(
-              'สถานที่',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            // ================= INFO =================
+            _info("สถานที่", widget.locationName),
+            _info("จังหวัด", widget.province),
+            _info("สูงสุด", "${widget.maxPeople} คน"),
+            _info(
+              "ราคาต่อวัน",
+              "${NumberFormat('#,###').format(widget.pricePerDay)} บาท",
             ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'จังหวัด',
-                    style: TextStyle(fontSize: 16, color: Colors.grey.shade700),
-                  ),
-                  Text(
-                    _province,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'สถานที่',
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                  Text(
-                    _location,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-                ],
+            _info("จำนวนวัน", "$totalDays วัน"),
+
+            const Divider(height: 35),
+
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                "${NumberFormat('#,###').format(totalPrice)} บาท",
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
 
-            const Divider(height: 32, thickness: 1),
+            const SizedBox(height: 30),
 
-            // รายละเอียดการชำระเงิน
-            const Text(
-              'รายละเอียดการชำระเงิน',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'การชำระเงินทั้งหมด(บาท)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            // ================= BUTTON (สีฟ้าอ่อน) =================
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: saveBooking,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: buttonBlue, // เปลี่ยนเป็นสีฟ้าอ่อนแล้ว
+                  shadowColor: buttonBlue.withOpacity(0.3),
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  Text(
-                    _totalPayment,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-
-            // ปุ่ม "ส่งคำขอการจอง" ที่ปรับใช้สีและขนาดตามที่ต้องการ
-            Center( 
-              child: SizedBox(
-                width: MediaQuery.of(context).size.width * 0.8, // ความกว้าง 80% ของหน้าจอ
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF64B5F6), 
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 2,
-                  ),
-                  onPressed: () {
-                    // TODO: Implement booking request logic
-                  },
-                  child: const Text(
-                    'ส่งคำขอการจอง',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                ),
+                child: const Text(
+                  "ส่งคำขอการจอง",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors
+                        .white, // ตัวหนังสือสีขาวตัดกับพื้นหลังฟ้าอ่อนชัดเจน
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),
     );
+  }
+
+  Widget _info(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.grey,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void calculatePrice() {
+    int people = int.tryParse(_peopleController.text) ?? 1;
+    int days = endDate.difference(startDate).inDays + 1;
+
+    setState(() {
+      totalDays = days < 1 ? 1 : days;
+      totalPrice = widget.pricePerDay * people * totalDays;
+    });
+  }
+
+  void increasePeople() {
+    int p = int.tryParse(_peopleController.text) ?? 1;
+    if (p < widget.maxPeople) {
+      _peopleController.text = (p + 1).toString();
+      calculatePrice();
+    }
+  }
+
+  void decreasePeople() {
+    int p = int.tryParse(_peopleController.text) ?? 1;
+    if (p > 1) {
+      _peopleController.text = (p - 1).toString();
+      calculatePrice();
+    }
+  }
+
+  Future<void> fetchUnavailableDates() async {
+    try {
+      final res = await http.get(
+        Uri.parse(ApiEndpoints.getUnavailableDates(widget.guideId)),
+      );
+
+      final data = jsonDecode(res.body);
+      List temp = data["data"] ?? [];
+
+      List<DateTime> dates = [];
+
+      for (var item in temp) {
+        DateTime start = DateTime.parse(item["booking_start_date"]).toLocal();
+        DateTime end = DateTime.parse(item["booking_end_date"]).toLocal();
+
+        for (
+          DateTime d = start;
+          !d.isAfter(end);
+          d = d.add(const Duration(days: 1))
+        ) {
+          dates.add(normalize(d));
+        }
+      }
+
+      setState(() {
+        unavailableDates = dates;
+      });
+    } catch (e) {
+      debugPrint("ERROR: $e");
+    }
+  }
+
+  Future<void> saveBooking() async {
+    final userId = await Session.getUserId();
+
+    final body = {
+      "gid": widget.guideId,
+      "cid": userId,
+      "travel_id": widget.locationId,
+      "people": int.tryParse(_peopleController.text) ?? 1,
+      "start_date": DateFormat('yyyy-MM-dd').format(startDate),
+      "end_date": DateFormat('yyyy-MM-dd').format(endDate),
+      "total_price": totalPrice,
+    };
+
+    try {
+      final res = await http.post(
+        Uri.parse(ApiEndpoints.booking),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(body),
+      );
+
+      debugPrint("STATUS: ${res.statusCode}");
+      debugPrint("BODY: ${res.body}");
+
+      if (!mounted) return;
+
+      if (res.statusCode == 201) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const MyBookingsPage()),
+        );
+      } else {
+        final msg = jsonDecode(res.body)["message"] ?? "จองไม่สำเร็จ";
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Error: $e")));
+    }
   }
 }

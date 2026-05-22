@@ -1,41 +1,61 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:guide_finder_application/pages/register/login.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
 
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({super.key});
+  final int userId;
+  const EditProfilePage({super.key, required this.userId});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  File? image;
-  final ImagePicker _picker = ImagePicker();
+  File? imageFile;
+  String? imageUrl;
 
-  InputDecoration _inputDecoration() => InputDecoration(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 15),
-        filled: true,
-        fillColor: Colors.white,
-        constraints: const BoxConstraints(maxHeight: 40),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xffcfd8dc))),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(color: Color(0xff343434))),
-      );
+  bool loading = true;
+  bool submitting = false;
 
-  Future<void> _pickImage() async {
-    final XFile? picked = await _picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) setState(() => image = File(picked.path));
+  final picker = ImagePicker();
+
+  final nameCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
+  final emailCtrl = TextEditingController();
+  final passwordCtrl = TextEditingController();
+  final confirmCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    fetchUser();
+  }
+
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+    emailCtrl.dispose();
+    passwordCtrl.dispose();
+    confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  void showMessage(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Colors.white,
+      
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -44,112 +64,422 @@ class _EditProfilePageState extends State<EditProfilePage> {
           shaderCallback: (bounds) => const LinearGradient(
             colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
           ).createShader(bounds),
-          child: const Text('GuideFinderApp',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Center(
-                child: Text('แก้ไขโปรไฟล์',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF616161)))),
-            const SizedBox(height: 30),
-            Center(
-              child: Stack(
+      // เมนูด้านข้างที่จะแสดงเมื่อกดปุ่มสามขีด
+      endDrawer: Drawer(
+        child: Container(
+          color: const Color(0xFF8BB5F1),
+          child: SafeArea(
+            child: ListView(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.white),
+                  title: const Text("ออกจากระบบ", style: TextStyle(color: Colors.white, fontSize: 16)),
+                  onTap: logout,
+                )
+              ],
+            ),
+          ),
+        ),
+      ),
+
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
                 children: [
-                  SizedBox(
-                    width: 100,
-                    height: 100,
-                    child: ClipOval(
-                      child: image != null
-                          ? Image.file(image!, fit: BoxFit.cover)
-                          : Image.asset('assets/images/user.png', fit: BoxFit.cover),
+                  const SizedBox(height: 25),
+                  const Text(
+                    "แก้ไขโปรไฟล์",
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF555555)),
+                  ),
+                  const SizedBox(height: 25),
+
+                  // ================= IMAGE & DELETE BUTTON =================
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const SizedBox(width: 80), 
+                      Expanded(
+                        child: Center(
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFCCCCCC),
+                                  borderRadius: BorderRadius.circular(36),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(36),
+                                  child: imageFile != null
+                                      ? Image.file(imageFile!, fit: BoxFit.cover)
+                                      : (imageUrl != null && imageUrl!.isNotEmpty)
+                                          ? Image.network(imageUrl!, fit: BoxFit.cover)
+                                          : const Icon(Icons.person, size: 85, color: Colors.white),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: -5,
+                                right: -5,
+                                child: GestureDetector(
+                                  onTap: pickImage,
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF72A4E8),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.edit, size: 16, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: confirmDeleteAccount,
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFE07A5F)),
+                          minimumSize: const Size(85, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text("ลบบัญชี", style: TextStyle(color: Color(0xFFE07A5F), fontSize: 12)),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // ================= NAME =================
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14, bottom: 6),
+                      child: Text("ชื่อจริง นามสกุล", style: TextStyle(color: Colors.grey, fontSize: 15)),
                     ),
                   ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: InkWell(
-                      onTap: _pickImage,
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.grey.shade300, width: 2),
+                  SizedBox(
+                    height: 48,
+                    child: TextField(
+                      controller: nameCtrl,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFFAFAFA),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset('assets/images/edit-text.png', fit: BoxFit.contain),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
                         ),
                       ),
                     ),
                   ),
+
+                  // ================= PHONE =================
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14, bottom: 6),
+                      child: Text("เบอร์โทรศัพท์", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFFAFAFA),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ================= EMAIL =================
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14, bottom: 6),
+                      child: Text("อีเมล", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: TextField(
+                      controller: emailCtrl,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFFAFAFA),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ================= PASSWORD =================
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14, bottom: 6),
+                      child: Text("รหัสผ่าน", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: TextField(
+                      controller: passwordCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFFAFAFA),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ================= CONFIRM =================
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14, bottom: 6),
+                      child: Text("ยืนยันรหัสผ่าน", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: TextField(
+                      controller: confirmCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFFFAFAFA),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 40),
+
+                  // ================= SUBMIT BUTTON =================
+                  SizedBox(
+                    width: 160,
+                    height: 44,
+                    child: TextButton(
+                      onPressed: submitting ? null : updateProfile,
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFF7FA9E9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      child: submitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                          : const Text(
+                              "ยืนยัน",
+                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton(
-                onPressed: () => print('Delete account tapped'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red, width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: const Text('ลบบัญชี', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
+    );
+  }
+
+  // ================= API FUNCTIONS =================
+
+  Future<void> fetchUser() async {
+    try {
+      final res = await http.get(Uri.parse(ApiEndpoints.getProfile(widget.userId)));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body)['data'];
+        setState(() {
+          nameCtrl.text = data['cus_name'] ?? '';
+          phoneCtrl.text = data['cus_phonenumber'] ?? '';
+          emailCtrl.text = data['cus_email'] ?? '';
+          imageUrl = data['cus_imageprofile'];
+          loading = false;
+        });
+      } else {
+        showMessage("ไม่สามารถดึงข้อมูลโปรไฟล์ได้");
+      }
+    } catch (e) {
+      showMessage("เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย");
+    }
+  }
+
+  Future<void> updateProfile() async {
+    if (nameCtrl.text.isEmpty || phoneCtrl.text.isEmpty || emailCtrl.text.isEmpty) {
+      showMessage("กรุณากรอกข้อมูล ชื่อ เบอร์โทร และอีเมลให้ครบถ้วน");
+      return;
+    }
+
+    if (passwordCtrl.text.isNotEmpty || confirmCtrl.text.isNotEmpty) {
+      if (passwordCtrl.text != confirmCtrl.text) {
+        showMessage("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน!");
+        return;
+      }
+      if (passwordCtrl.text.length < 6) {
+        showMessage("รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร");
+        return;
+      }
+    }
+
+    setState(() => submitting = true);
+
+    try {
+      final req = http.MultipartRequest(
+        "PUT",
+        Uri.parse(ApiEndpoints.updateCustomerProfile(widget.userId)),
+      );
+
+      req.fields['cus_name'] = nameCtrl.text;
+      req.fields['cus_phonenumber'] = phoneCtrl.text;
+      req.fields['cus_email'] = emailCtrl.text;
+
+      if (passwordCtrl.text.isNotEmpty) {
+        req.fields['cus_password'] = passwordCtrl.text; 
+      }
+
+      if (imageFile != null) {
+        req.files.add(
+          await http.MultipartFile.fromPath('cus_imageprofile', imageFile!.path),
+        );
+      }
+
+      final streamedResponse = await req.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      setState(() => submitting = false);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        showMessage("บันทึกการแก้ไขโปรไฟล์สำเร็จ");
+        passwordCtrl.clear();
+        confirmCtrl.clear();
+        fetchUser();
+      } else {
+        showMessage("แก้ไขโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      }
+    } catch (e) {
+      setState(() => submitting = false);
+      showMessage("เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
+    }
+  }
+
+  void confirmDeleteAccount() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text("ยืนยันการลบบัญชี"),
+          content: const Text("คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีนี้? การกระทำนี้ไม่สามารถย้อนคืนได้"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("ยกเลิก", style: TextStyle(color: Colors.grey)),
             ),
-            const SizedBox(height: 20),
-            ...['ชื่อจริง นามสกุล', 'เบอร์โทรศัพท์', 'อีเมล', 'รหัสผ่าน', 'ยืนยันรหัสผ่าน']
-                .map((label) => Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(label, style: const TextStyle(color: Color(0xff616161), fontSize: 15)),
-                          const SizedBox(height: 5),
-                          SizedBox(
-                            height: 40,
-                            child: TextField(
-                              obscureText: label.contains('รหัส'),
-                              keyboardType: label == 'เบอร์โทรศัพท์'
-                                  ? TextInputType.phone
-                                  : label == 'อีเมล'
-                                      ? TextInputType.emailAddress
-                                      : TextInputType.text,
-                              decoration: _inputDecoration(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ))
-                .toList(),
-            const SizedBox(height: 20),
-            Center(
-              child: SizedBox(
-                width: 150,
-                height: 40,
-                child: ElevatedButton(
-                  onPressed: () => print('Confirm tapped'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xff71B1F2),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                  ),
-                  child: const Text('ยืนยัน', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                ),
-              ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                deleteAccount();
+              },
+              child: const Text("ลบเลย", style: TextStyle(color: Colors.red)),
             ),
-            const SizedBox(height: 80),
           ],
-        ),
-      ),
+        );
+      },
+    );
+  }
+
+  Future<void> deleteAccount() async {
+    setState(() => loading = true);
+    try {
+      final res = await http.delete(
+        Uri.parse(ApiEndpoints.updateCustomerProfile(widget.userId)), 
+      );
+
+      if (res.statusCode == 200) {
+        showMessage("ลบบัญชีสำเร็จแล้ว");
+        logout();
+      } else {
+        setState(() => loading = false);
+        showMessage("ไม่สามารถลบบัญชีได้ในขณะนี้");
+      }
+    } catch (e) {
+      setState(() => loading = false);
+      showMessage("เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อลบบัญชี");
+    }
+  }
+
+  Future<void> pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() => imageFile = File(picked.path));
+    }
+  }
+
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const Login()),
+      (route) => false,
     );
   }
 }

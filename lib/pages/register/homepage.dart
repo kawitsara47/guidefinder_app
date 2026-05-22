@@ -31,7 +31,7 @@ class _HomepageState extends State<Homepage> {
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 26,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),

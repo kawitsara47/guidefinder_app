@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:guide_finder_application/pages/admin/guide_license_screen.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
-import 'package:guide_finder_application/pages/register/login.dart';
+import 'package:guide_finder_application/pages/admin/license_check_screen.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:guide_finder_application/pages/admin/license_check_screen.dart';
+import 'package:guide_finder_application/pages/register/login.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -37,68 +38,123 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   Widget build(BuildContext context) {
     final query = searchController.text.trim().toLowerCase();
     final currentList = selectedRole == 'ลูกค้า' ? customerList : guideList;
+
     final filteredList = currentList.where((user) {
-      final name = (user['name'] ?? '').toString().toLowerCase();
-      final phone = (user['phone'] ?? '').toString().toLowerCase();
-      return name.contains(query) || phone.contains(query);
+      final name = (user['name'] ?? '').toLowerCase();
+      final phone = (user['phone'] ?? '').toLowerCase();
+      final email = (user['email'] ?? '').toLowerCase();
+      final facebook = (user['facebook'] ?? '').toLowerCase();
+
+      if (selectedRole == 'ลูกค้า') {
+        return name.contains(query) ||
+            phone.contains(query) ||
+            email.contains(query);
+      } else {
+        return name.contains(query) ||
+            phone.contains(query) ||
+            email.contains(query) ||
+            facebook.contains(query);
+      }
     }).toList();
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+         automaticallyImplyLeading: false,
         elevation: 0,
-        centerTitle: false,
-        title: RichText(
-          text: const TextSpan(
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            children: [
-              TextSpan(text: 'Guide', style: TextStyle(color: Color(0xFF673AB7))),
-              TextSpan(text: 'Finder', style: TextStyle(color: Color(0xFF4FC3F7))),
-              TextSpan(text: 'App', style: TextStyle(color: Color(0xFF4FC3F7))),
-            ],
+        backgroundColor: Colors.white,
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
+          ).createShader(bounds),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.menu, color: Colors.grey, size: 30),
+            icon: const Icon(Icons.menu, color: Colors.grey, size: 28),
             onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
           ),
         ],
       ),
+
       endDrawer: Drawer(
         child: Container(
-          color: const Color(0xFF8BB5F1),
+          color: const Color(0xFF8BB5F1), // สีฟ้าตามรูป
           child: Column(
             children: [
-              const SizedBox(height: 60),
+              // ปรับระยะห่างด้านบนให้พอดีกับแถบ Status bar
+              const SizedBox(height: 50),
+
+              // รายการแรก: ตรวจสอบใบอนุญาต
               ListTile(
+                // เพิ่ม horizontal: 24 หรือตามความเหมาะสมเพื่อให้ห่างจากขอบซ้าย
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 24,
+                ),
                 title: const Text(
                   "ตรวจสอบใบอนุญาต (ไกด์)",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 18),
+                  textAlign: TextAlign.left,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w300,
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const LicenseCheckScreen()));
-                },
-              ),
-              const Divider(color: Colors.white54, thickness: 1, indent: 20, endIndent: 20),
-              ListTile(
-                title: const Text(
-                  "ออกจากระบบ",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 18),
-                ),
-                onTap: () {
-                  Navigator.pushAndRemoveUntil(
-                    context, 
-                    MaterialPageRoute(builder: (_) => const Login()), 
-                    (r) => false
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const LicenseCheckScreen(),
+                    ),
                   );
                 },
               ),
+
+              const Divider(
+                color: Colors.white24,
+                thickness: 0.5,
+                height: 1,
+                // ถ้าอยากให้เส้นคั่นเว้นระยะจากขอบด้วย ให้ใช้ indent และ endIndent
+                indent: 16,
+                endIndent: 16,
+              ),
+
+              // รายการที่สอง: ออกจากระบบ
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 24,
+                ),
+                title: const Text(
+                  "ออกจากระบบ",
+                  textAlign: TextAlign.left,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const Login()),
+                    (r) => false,
+                  );
+                },
+              ),
+
+              // เส้นคั่นปิดท้ายรายการที่สอง
+              const Divider(color: Colors.white24, thickness: 0.5, height: 1),
             ],
           ),
         ),
@@ -106,9 +162,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ---------------- ช่องค้นหา ----------------
+          // 🔍 SEARCH
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            padding: const EdgeInsets.all(20),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(30),
@@ -119,30 +175,31 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   hintText: "Find things to do",
-                  hintStyle: TextStyle(color: Colors.grey),
-                  prefixIcon: Icon(Icons.search, color: Colors.grey),
+                  prefixIcon: Icon(Icons.search),
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 15),
+                  contentPadding: EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
             ),
           ),
 
           const Padding(
-            padding: EdgeInsets.only(left: 25, bottom: 10),
+            padding: EdgeInsets.only(left: 25),
             child: Text(
               "ผู้ใช้ระบบ",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
 
-          // ---------------- ปุ่มเลือก ลูกค้า/ไกด์ ----------------
+          const SizedBox(height: 10),
+
+          // 🔘 ROLE
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 _buildRoleTab("ลูกค้า"),
-                const SizedBox(width: 15),
+                const SizedBox(width: 10),
                 _buildRoleTab("ไกด์"),
               ],
             ),
@@ -150,72 +207,64 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
           const SizedBox(height: 20),
 
-          // ---------------- รายการผู้ใช้ ----------------
           Expanded(
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : filteredList.isEmpty
-                    ? const Center(child: Text("ไม่พบข้อมูล"))
-                    : ListView.builder(
-                        itemCount: filteredList.length,
-                        itemBuilder: (context, i) {
-                          final user = filteredList[i];
-                          return Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 20),
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            decoration: const BoxDecoration(
-                              border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                ? const Center(child: Text("ไม่พบข้อมูล"))
+                : ListView.builder(
+                    itemCount: filteredList.length,
+                    itemBuilder: (context, i) {
+                      final user = filteredList[i];
+
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 20),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFEEEEEE)),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      user['name'] ?? '',
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                                    ),
-                                    GestureDetector(
-                                      onTap: () => removeUser(user),
-                                      child: const Text(
-                                        "ลบ",
-                                        style: TextStyle(color: Colors.redAccent, fontSize: 14),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                RichText(
-                                  text: TextSpan(
-                                    style: const TextStyle(fontSize: 14, color: Colors.black87),
-                                    children: [
-                                      const TextSpan(text: "สถานะ : "),
-                                      TextSpan(
-                                        text: selectedRole,
-                                        style: const TextStyle(color: Colors.orangeAccent),
-                                      ),
-                                    ],
+                                Text(
+                                  user['name'] ?? '',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  user['phone'] ?? '',
-                                  style: const TextStyle(color: Colors.grey, fontSize: 14),
-                                ),
-                                Text(
-                                  user['email'] ?? '',
-                                  style: const TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 14,
-                                    decoration: TextDecoration.underline,
+                                GestureDetector(
+                                  onTap: () => removeUser(user),
+                                  child: const Text(
+                                    "ลบ",
+                                    style: TextStyle(color: Colors.redAccent),
                                   ),
                                 ),
                               ],
                             ),
-                          );
-                        },
-                      ),
+                            const SizedBox(height: 5),
+                            Text(
+                              user['phone'] ?? '',
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                            Text(
+                              user['email'] ?? '',
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                            if (selectedRole == 'ไกด์')
+                              Text(
+                                user['facebook'] ?? '',
+                                style: const TextStyle(color: Colors.blue),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -224,6 +273,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   void fetchAllUsers() async {
     setState(() => isLoading = true);
+
     try {
       final responses = await Future.wait([
         http.get(Uri.parse(ApiEndpoints.getAllCustomers)),
@@ -232,43 +282,115 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
       if (responses[0].statusCode == 200) {
         final data = json.decode(responses[0].body);
-        customerList = (data['data'] ?? []).map((e) => {
-              'id': e['cus_id'],
-              'name': e['cus_name'],
-              'phone': e['cus_phonenumber']?.toString(),
-              'email': e['cus_email']?.toString(),
-            }).toList();
+        customerList = (data['data'] ?? [])
+            .map(
+              (e) => {
+                'id': e['cus_id'],
+                'name': e['cus_name'],
+                'phone': e['cus_phonenumber']?.toString(),
+                'email': e['cus_email']?.toString(),
+              },
+            )
+            .toList();
       }
 
       if (responses[1].statusCode == 200) {
         final data = json.decode(responses[1].body);
         guideList = (data['data'] ?? [])
-            .where((e) =>
-                e['guides_status'] == 'approved' || e['guides_status'] == 1)
-            .map((e) => {
-                  'id': e['guides_id'],
-                  'name': e['guides_name'],
-                  'phone': e['guides_phonenumber']?.toString(),
-                  'email': e['guides_email']?.toString(),
-                })
+            .where(
+              (e) =>
+                  e['guides_status'] == 'approved' || e['guides_status'] == 1,
+            )
+            .map(
+              (e) => {
+                'id': e['guides_id'],
+                'name': e['guides_name'],
+                'phone': e['guides_phonenumber']?.toString(),
+                'email': e['guides_email']?.toString(),
+                'facebook': e['guides_facebook']?.toString(),
+              },
+            )
             .toList();
       }
     } catch (e) {
-      debugPrint("error $e");
+      debugPrint("fetch error: $e");
     }
+
     setState(() => isLoading = false);
   }
 
-  void removeUser(user) {
-    setState(() {
-      selectedRole == 'ลูกค้า'
-          ? customerList.remove(user)
-          : guideList.remove(user);
-    });
+  void removeUser(Map user) async {
+    final isCustomer = selectedRole == 'ลูกค้า';
+    final id = user['id'];
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("ยืนยันการลบ"),
+        content: const Text("คุณแน่ใจหรือไม่?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("ยกเลิก"),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("ลบ"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    // 🔥 FIX สำคัญ: ต้อง "เรียก function"
+    final uri = isCustomer
+        ? Uri.parse(ApiEndpoints.deleteCustomer(id))
+        : Uri.parse(ApiEndpoints.deleteGuide(id));
+
+    try {
+      print("🔴 DELETE URL: $uri");
+
+      final res = await http.delete(
+        uri,
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+      );
+
+      print("🟡 STATUS: ${res.statusCode}");
+      print("🟢 BODY: ${res.body}");
+
+      if (res.statusCode == 200 || res.statusCode == 204) {
+        if (!mounted) return;
+
+        fetchAllUsers();
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("ลบสำเร็จ")));
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("ลบไม่สำเร็จ (${res.statusCode})")),
+        );
+      }
+    } catch (e) {
+      print("❌ DELETE ERROR: $e");
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้")),
+      );
+    }
   }
 
   Widget _buildRoleTab(String label) {
-    bool isActive = selectedRole == label;
+    final isActive = selectedRole == label;
+
     return GestureDetector(
       onTap: () => setState(() => selectedRole = label),
       child: Container(
@@ -277,22 +399,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(25),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: isActive ? Border.all(color: Colors.blue.shade200, width: 1) : null,
+          border: isActive ? Border.all(color: Colors.blue.shade200) : null,
         ),
         child: Center(
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 15,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-              color: isActive ? Colors.black : Colors.black54,
             ),
           ),
         ),

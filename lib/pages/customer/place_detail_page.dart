@@ -1,258 +1,345 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/customer/navber.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:guide_finder_application/pages/customer/guide_detail_page.dart';
+import 'package:guide_finder_application/Modeldata/session.dart';
+import 'package:http/http.dart' as http;
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class PlaceDetailPage extends StatefulWidget {
-  const PlaceDetailPage({super.key});
+  final int locationId;
+  final VoidCallback onBack;
+
+  const PlaceDetailPage({
+    super.key,
+    required this.locationId,
+    required this.onBack,
+  });
 
   @override
   State<PlaceDetailPage> createState() => _PlaceDetailPageState();
 }
 
 class _PlaceDetailPageState extends State<PlaceDetailPage> {
-  int _selectedIndex = 0;
-  bool _isFavorite = false;
+  Map<String, dynamic>? _locationData;
+  List<dynamic> _guides = [];
 
-  void _onDestinationSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  bool _isLoading = true;
+  bool _isFavorite = false;
+  int? _favoriteId;
+
+  final PageController _pageController = PageController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLocationDetail();
   }
 
-  void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
-    });
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_locationData == null) {
+      return const Scaffold(
+        body: Center(child: Text("ไม่พบข้อมูลสถานที่")),
+      );
+    }
+
+    final images = <String>[];
+    for (int i = 1; i <= 5; i++) {
+      final img = _locationData?['location_image_$i'];
+      if (img != null && img.toString().isNotEmpty) {
+        images.add(img.toString());
+      }
+    }
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
+            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 26,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
           ),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: RefreshIndicator(
+        onRefresh: _fetchLocationDetail,
+        child: ListView(
           children: [
             Stack(
-              clipBehavior: Clip.none,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.network(
-                    'https://mahasarakham.prd.go.th/th/file/get/type/thumbnail/file/20221123c81e728d9d4c2f636f067f89cc14862c091342.jpg',
-                    width: double.infinity,
-                    height: 200,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Container(
-                        width: double.infinity,
-                        height: 200,
-                        color: Colors.grey[200],
-                        alignment: Alignment.center,
-                        child: const CircularProgressIndicator(),
-                      );
+                SizedBox(
+                  height: 250,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: images.isEmpty ? 1 : images.length,
+                    itemBuilder: (_, i) {
+                      if (images.isEmpty) {
+                        return Container(
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.image),
+                        );
+                      }
+                      return Image.network(images[i], fit: BoxFit.cover);
                     },
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: double.infinity,
-                      height: 200,
-                      color: Colors.grey[300],
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.broken_image,
-                          size: 50, color: Colors.grey),
-                    ),
                   ),
                 ),
+
                 Positioned(
-                  bottom: -50,
-                  right: 16,
+                  right: 20,
+                  bottom: 20,
                   child: GestureDetector(
                     onTap: _toggleFavorite,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
+                    child: CircleAvatar(
+                      backgroundColor: Colors.white,
                       child: Icon(
-                        _isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: _isFavorite ? Colors.red : Colors.grey,
-                        size: 28,
+                        _isFavorite
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: Colors.red,
                       ),
                     ),
                   ),
                 ),
+
+                if (images.length > 1)
+                  Positioned(
+                    bottom: 10,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: SmoothPageIndicator(
+                        controller: _pageController,
+                        count: images.length,
+                        effect: const ExpandingDotsEffect(),
+                      ),
+                    ),
+                  ),
               ],
             ),
-            const SizedBox(height: 40),
-            const Text(
-              'วัดพุทธวนาราม',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '171\nตำบลเกิ้ง\nอำเภอเมืองมหาสารคาม\nมหาสารคาม\n44000',
-              style: TextStyle(fontSize: 14, color: Colors.grey),
-            ),
+
             const SizedBox(height: 20),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // การ์ด Guide 1
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    child: ListTile(
-                      leading: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset(
-                            'assets/images/tour-guide.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      title:
-                          const Text('Guide 1', style: TextStyle(fontSize: 16)),
-                      onTap: () {},
+                  Text(
+                    _locationData?['travel_name'] ?? '',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  // การ์ด Guide 2
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    child: ListTile(
-                      leading: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset(
-                            'assets/images/tour-guide.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      title:
-                          const Text('Guide 2', style: TextStyle(fontSize: 16)),
-                      onTap: () {},
-                    ),
-                  ),
-                  // การ์ด Guide 3
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    child: ListTile(
-                      leading: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset(
-                            'assets/images/tour-guide.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      title:
-                          const Text('Guide 3', style: TextStyle(fontSize: 16)),
-                      onTap: () {},
-                    ),
-                  ),
-                  // การ์ด Guide 4
-                  Card(
-                    color: Colors.white,
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    child: ListTile(
-                      leading: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset(
-                            'assets/images/tour-guide.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      title:
-                          const Text('Guide 4', style: TextStyle(fontSize: 16)),
-                      onTap: () {},
-                    ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _locationData?['travel_detail'] ?? '',
+                    style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],
               ),
             ),
+
+            const SizedBox(height: 20),
+
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 30),
+              child: Text(
+                "ไกด์แนะนำในพื้นที่",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            _guides.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Center(child: Text("ไม่พบไกด์ในพื้นที่นี้")),
+                  )
+                : Column(
+                    children: _guides.map((g) {
+                      return ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 30),
+                        leading: CircleAvatar(
+                          backgroundImage:
+                              (g['guides_imageprofile'] != null &&
+                                      g['guides_imageprofile']
+                                          .toString()
+                                          .isNotEmpty)
+                                  ? NetworkImage(g['guides_imageprofile'])
+                                  : null,
+                          child:
+                              (g['guides_imageprofile'] == null ||
+                                      g['guides_imageprofile']
+                                          .toString()
+                                          .isEmpty)
+                                  ? const Icon(Icons.person)
+                                  : null,
+                        ),
+                        title: Text(g['guides_name'] ?? ''),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => GuideDetailPage(
+                                guideId: g['guides_id'],
+                                locationId:
+                                    _locationData?['location_id'] ?? 0,
+                                locationName:
+                                    _locationData?['travel_name'] ?? '',
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    }).toList(),
+                  ),
+
+            const SizedBox(height: 50),
           ],
         ),
       ),
-      bottomNavigationBar: CustomNavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationSelected,
-        screenSize: MediaQuery.of(context).size,
-      ),
     );
+  }
+
+  Future<void> _fetchLocationDetail() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final cusId = await Session.getCustomerId();
+
+      final response = await http.get(
+        Uri.parse(
+          "${ApiEndpoints.locationTravel}/detail/${widget.locationId}",
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        _locationData = data['data'] ?? data;
+
+        final province =
+            (_locationData?['location_province'] ??
+                    _locationData?['province'] ??
+                    '')
+                .toString()
+                .trim();
+
+        await _checkFavoriteStatus(cusId);
+
+        if (province.isNotEmpty) {
+          await _fetchGuidesByProvince(province);
+        }
+      }
+    } catch (e) {
+      debugPrint("ERROR: $e");
+    }
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _checkFavoriteStatus(int cusId) async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.getFavoritePlaces(cusId)),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        final List favList = data["data"] ?? [];
+
+        final match = favList.firstWhere(
+          (item) => item["location_id"] == widget.locationId,
+          orElse: () => null,
+        );
+
+        if (match != null) {
+          _isFavorite = true;
+          _favoriteId = match["favorite_id"];
+        } else {
+          _isFavorite = false;
+          _favoriteId = null;
+        }
+      }
+    } catch (e) {
+      debugPrint("ERROR FAVORITE: $e");
+    }
+  }
+
+  Future<void> _fetchGuidesByProvince(String province) async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.guidesByProvince(province)),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        _guides = data['data'] ?? [];
+      }
+    } catch (e) {
+      debugPrint("ERROR GUIDE: $e");
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavorite) {
+      if (_favoriteId == null) return;
+
+      final response = await http.delete(
+        Uri.parse(ApiEndpoints.deleteFavoritePlace(_favoriteId!)),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          _isFavorite = false;
+          _favoriteId = null;
+        });
+      }
+    } else {
+      final cusId = await Session.getCustomerId();
+
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.addFavoritePlace),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "cus_id": cusId,
+          "location_id": widget.locationId,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        await _checkFavoriteStatus(cusId);
+        setState(() {});
+      }
+    }
   }
 }

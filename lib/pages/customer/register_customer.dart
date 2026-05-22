@@ -20,24 +20,19 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   InputDecoration _inputDecoration() {
     return InputDecoration(
       contentPadding: const EdgeInsets.symmetric(horizontal: 15),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(
-          color: Color(0xff343434),
-          width: 1,
-        ),
+        borderSide: const BorderSide(color: Color(0xff343434), width: 1),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(
-          color: Color(0xffcfd8dc),
-          width: 1,
-        ),
+        borderSide: const BorderSide(color: Color(0xffcfd8dc), width: 1),
       ),
     );
   }
@@ -54,72 +49,67 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   }
 
   void _register() async {
-  if (passwordController.text != confirmPasswordController.text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')),
-    );
-    return;
-  }
-
-  // เช็คค่าว่าง
-  if (emailController.text.isEmpty ||
-      passwordController.text.isEmpty ||
-      phoneController.text.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบ')),
-    );
-    return;
-  }
-
-  try {
-    var uri = Uri.parse(ApiEndpoints.registerCustomer);
-
-    var request = http.MultipartRequest("POST", uri);
-
-    // 📌 ส่งข้อมูลไป backend (ต้องตรงกับ API)
-    request.fields['cus_name'] = nameController.text;
-    request.fields['cus_email'] = emailController.text;
-    request.fields['cus_phonenumber'] = phoneController.text;
-    request.fields['cus_password'] = passwordController.text;
-
-    // 📌 ส่งรูป
-    if (image != null) {
-      request.files.add(
-        await http.MultipartFile.fromPath(
-          'cus_imageprofile',
-          image!.path,
-        ),
-      );
-    }
-
-    var response = await request.send();
-
-    // 📌 แปลง response
-    var resBody = await response.stream.bytesToString();
-
-    if (response.statusCode == 201) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('สมัครสมาชิกสำเร็จ')),
-      );
-
-      // ไปหน้า Login
-      Navigator.pushReplacement(
+    if (passwordController.text != confirmPasswordController.text) {
+      ScaffoldMessenger.of(
         context,
-        MaterialPageRoute(
-          builder: (context) => const Login(),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(resBody)),
-      );
+      ).showSnackBar(const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')));
+      return;
     }
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Error: $e')),
-    );
+
+    // เช็คค่าว่าง
+    if (emailController.text.isEmpty ||
+        passwordController.text.isEmpty ||
+        phoneController.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบ')));
+      return;
+    }
+
+    try {
+      var uri = Uri.parse(ApiEndpoints.registerCustomer);
+
+      var request = http.MultipartRequest("POST", uri);
+
+      // 📌 ส่งข้อมูลไป backend (ต้องตรงกับ API)
+      request.fields['cus_name'] = nameController.text;
+      request.fields['cus_email'] = emailController.text;
+      request.fields['cus_phonenumber'] = phoneController.text;
+      request.fields['cus_password'] = passwordController.text;
+
+      // 📌 ส่งรูป
+      if (image != null) {
+        request.files.add(
+          await http.MultipartFile.fromPath('cus_imageprofile', image!.path),
+        );
+      }
+
+      var response = await request.send();
+
+      // 📌 แปลง response
+      var resBody = await response.stream.bytesToString();
+
+      if (response.statusCode == 201) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('สมัครสมาชิกสำเร็จ')));
+
+        // ไปหน้า Login
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const Login()),
+        );
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(resBody)));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -128,23 +118,25 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         automaticallyImplyLeading: false,
-        title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ).createShader(bounds),
-          child: const Text(
-            'GuideFinderApp',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [
+                Color(0xFF8E44AD),
+                Color(0xFF1976D2),
+                Color(0xFF00BCD4),
+              ],
+            ).createShader(bounds),
+            child: const Text(
+              'GuideFinderApp',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ),
@@ -162,7 +154,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xff343434),
+                    color: Color(0xFF757575),
                   ),
                 ),
               ),
@@ -191,7 +183,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.grey.shade300, width: 2),
+                          border: Border.all(
+                            color: Colors.grey.shade300,
+                            width: 2,
+                          ),
                         ),
                         child: InkWell(
                           onTap: _pickImage,
@@ -209,7 +204,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('ชื่อจริง นามสกุล', style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const Text(
+                'ชื่อจริง นามสกุล',
+                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              ),
               const SizedBox(height: 5),
               SizedBox(
                 height: 40,
@@ -219,7 +217,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('เบอร์โทรศัพท์', style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const Text(
+                'เบอร์โทรศัพท์',
+                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              ),
               const SizedBox(height: 5),
               SizedBox(
                 height: 40,
@@ -230,7 +231,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('อีเมล', style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const Text(
+                'อีเมล',
+                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              ),
               const SizedBox(height: 5),
               SizedBox(
                 height: 40,
@@ -241,7 +245,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('รหัสผ่าน', style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const Text(
+                'รหัสผ่าน',
+                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              ),
               const SizedBox(height: 5),
               SizedBox(
                 height: 40,
@@ -252,7 +259,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('ยืนยันรหัสผ่าน', style: TextStyle(color: Color(0xff616161), fontSize: 15)),
+              const Text(
+                'ยืนยันรหัสผ่าน',
+                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+              ),
               const SizedBox(height: 5),
               SizedBox(
                 height: 40,
@@ -279,7 +289,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                     ),
                     child: const Text(
                       'สมัครสมาชิก',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

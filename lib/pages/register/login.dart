@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
-import 'package:guide_finder_application/pages/guide/customer_booking_detail.dart';
+import 'package:guide_finder_application/Modeldata/session.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:guide_finder_application/config/apiendpoint.dart';
-import 'package:guide_finder_application/pages/customer/homepage_customer.dart';
+import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
+import 'package:guide_finder_application/pages/customer/main_screen.dart';
+import 'package:guide_finder_application/pages/guide/customer_booking_detail.dart';
 import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
-
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -19,7 +19,7 @@ class Login extends StatefulWidget {
 class _LoginState extends State<Login> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  bool isLoading = false; // สำหรับแสดงสถานะการโหลด
+  bool isLoading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -29,35 +29,31 @@ class _LoginState extends State<Login> {
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         elevation: 0,
-        centerTitle: false,
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         automaticallyImplyLeading: false,
-        title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF6A1B9A),
-              Color(0xFF1976D2),
-              Color(0xFF00BCD4),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ).createShader(bounds),
-          child: const Text(
-            'GuideFinderApp',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [Color(0xFF8E44AD), Color(0xFF1976D2), Color(0xFF00BCD4)],
+            ).createShader(bounds),
+            child: const Text(
+              'GuideFinderApp',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
           ),
         ),
       ),
+
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Column(
             children: [
               const SizedBox(height: 40),
+
               SizedBox(
                 height: screenHeight * 0.75,
                 child: Card(
@@ -69,24 +65,30 @@ class _LoginState extends State<Login> {
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 25),
+                      horizontal: 20,
+                      vertical: 25,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
                           'ยินดีต้อนรับ',
                           style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1976D2)),
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1976D2),
+                          ),
                         ),
+
                         const SizedBox(height: 5),
+
                         const Text(
                           'กรุณาลงชื่อเข้าใช้บัญชีที่มีอยู่ของคุณ',
                           style: TextStyle(fontSize: 14, color: Colors.black),
                         ),
+
                         const SizedBox(height: 25),
-                        // Email Field
+
                         TextField(
                           controller: emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -97,11 +99,14 @@ class _LoginState extends State<Login> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             contentPadding: const EdgeInsets.symmetric(
-                                vertical: 15, horizontal: 10),
+                              vertical: 15,
+                              horizontal: 10,
+                            ),
                           ),
                         ),
+
                         const SizedBox(height: 20),
-                        // Password Field
+
                         TextField(
                           controller: passwordController,
                           obscureText: true,
@@ -112,9 +117,12 @@ class _LoginState extends State<Login> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             contentPadding: const EdgeInsets.symmetric(
-                                vertical: 15, horizontal: 10),
+                              vertical: 15,
+                              horizontal: 10,
+                            ),
                           ),
                         ),
+
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
@@ -122,50 +130,50 @@ class _LoginState extends State<Login> {
                             child: const Text(
                               'ลืมรหัสผ่าน',
                               style: TextStyle(
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.bold),
+                                color: Colors.grey,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
+
                         const SizedBox(height: 20),
-                        // ปุ่มเข้าสู่ระบบ
+
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
-                            onPressed: isLoading ? null : () {
-                              final email = emailController.text.trim();
-                              final password = passwordController.text.trim();
-
-                              if (email.isEmpty || password.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('กรุณากรอก Email และ Password'),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
-                              login(email, password);
-                            },
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    login(
+                                      emailController.text.trim(),
+                                      passwordController.text.trim(),
+                                    );
+                                  },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xff71B1F2),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: isLoading 
-                              ? const CircularProgressIndicator(color: Colors.white)
-                              : const Text(
-                                  'เข้าสู่ระบบ',
-                                  style: TextStyle(
+                            child: isLoading
+                                ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  )
+                                : const Text(
+                                    'เข้าสู่ระบบ',
+                                    style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white),
-                                ),
+                                      color: Colors.white,
+                                    ),
+                                  ),
                           ),
                         ),
+
                         const SizedBox(height: 20),
+
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -178,15 +186,17 @@ class _LoginState extends State<Login> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (context) =>
-                                          const Guide_or_customer()),
+                                    builder: (context) =>
+                                        const Guide_or_customer(),
+                                  ),
                                 );
                               },
                               child: const Text(
                                 'สมัครสมาชิก',
                                 style: TextStyle(
-                                    color: Color(0xFF5B51C5),
-                                    fontWeight: FontWeight.bold),
+                                  color: Color(0xFF5B51C5),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
@@ -196,6 +206,7 @@ class _LoginState extends State<Login> {
                   ),
                 ),
               ),
+
               const SizedBox(height: 40),
             ],
           ),
@@ -204,14 +215,13 @@ class _LoginState extends State<Login> {
     );
   }
 
-  // --- ฟังก์ชัน Login และแยกเส้นทางตาม Role ---
-  void login(String email, String password) async {
+  // ================= LOGIN =================
+  Future<void> login(String email, String password) async {
     setState(() => isLoading = true);
-    var uri = Uri.parse(ApiEndpoints.login); 
 
     try {
       final response = await http.post(
-        uri,
+        Uri.parse(ApiEndpoints.login),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({"email": email, "password": password}),
       );
@@ -219,45 +229,39 @@ class _LoginState extends State<Login> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        final String role = data['role'] ?? '';
-        
+        final role = data['role'];
+        final userId = data['user']['id'];
+
+        // ✅ SESSION (แทน shared preferences)
+        await Session.saveLogin(userId: data['user']['id'], role: data['role']);
+
         if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['message'] ?? 'เข้าสู่ระบบสำเร็จ')),
-        );
-
-        // แยกการนำทาง (Navigation) ตามบทบาท
         if (role == 'customers') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const HomepageCustomer()),
+            MaterialPageRoute(builder: (_) => MainScreen(userId: userId)),
           );
-        } 
-        else if (role == 'guide') {
-         Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const CustomerBookingDetail()),
-          );
-        } 
-        else if (role == 'admin') {
+        } else if (role == 'admin') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const UserManagementScreen()),
+            MaterialPageRoute(builder: (_) => UserManagementScreen()),
+          );
+        } else if (role == 'guide') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const CustomerBookingDetail()),
           );
         }
       } else {
-        if (!mounted) return;
-        final message = data['message'] ?? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.orange),
+          SnackBar(content: Text(data['message'] ?? "Login failed")),
         );
       }
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เกิดข้อผิดพลาดในการเชื่อมต่อ: $e'), backgroundColor: Colors.red),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("เกิดข้อผิดพลาด")));
     } finally {
       if (mounted) setState(() => isLoading = false);
     }

@@ -1,3 +1,7 @@
+/// ===========================
+/// MAIN SCREEN
+/// ===========================
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,10 +43,7 @@ class _MainScreenState extends State<MainScreen> {
     final prefs = await SharedPreferences.getInstance();
 
     setState(() {
-      _userId =
-          prefs.getInt('user_id') ??
-          widget.userId ??
-          0;
+      _userId = prefs.getInt('user_id') ?? widget.userId ?? 0;
     });
   }
 
@@ -60,31 +61,29 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
+  /// กลับหน้า Home
+  void _goToHome() {
+    setState(() {
+      _currentIndex = 0;
+      _activeSubPage = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final int effectiveUserId = _userId;
 
-    /// ===== Main Pages =====
     final List<Widget> mainPages = [
-
       /// HOME
       HomepageCustomer(
-
-        /// เปิด Search Page
         onSearchTap: () {
           _openSubPage(
             PlaceSearchPage(
-
-              /// ปุ่มย้อนกลับ
               onBack: _closeSubPage,
-
-              /// เปิดหน้า Detail
               onPlaceTap: (placeData) {
                 _openSubPage(
                   PlaceDetailPage(
                     locationId: placeData.id,
-
-                    /// ปุ่มย้อนกลับจาก Detail
                     onBack: _closeSubPage,
                   ),
                 );
@@ -93,14 +92,12 @@ class _MainScreenState extends State<MainScreen> {
           );
         },
 
-        /// Notification
         onNotiTap: () {
           _openSubPage(
             const NotificationPage(),
           );
         },
 
-        /// Detail จากหน้า Home
         onPlaceTap: (placeData) {
           _openSubPage(
             PlaceDetailPage(
@@ -112,7 +109,9 @@ class _MainScreenState extends State<MainScreen> {
       ),
 
       /// BOOKINGS
-      const MyBookingsPage(),
+      MyBookingsPage(
+        goHome: _goToHome,
+      ),
 
       /// FAVORITE
       const FavoritePlacesPage(),
@@ -128,18 +127,12 @@ class _MainScreenState extends State<MainScreen> {
     ];
 
     return Scaffold(
-
-      /// ===== BODY =====
       body: PopScope(
         canPop: _activeSubPage == null,
 
-        onPopInvokedWithResult: (
-          didPop,
-          result,
-        ) {
+        onPopInvokedWithResult: (didPop, result) {
           if (didPop) return;
 
-          /// กด Back เครื่องแล้วปิด SubPage
           if (_activeSubPage != null) {
             _closeSubPage();
           }
@@ -147,20 +140,16 @@ class _MainScreenState extends State<MainScreen> {
 
         child: Stack(
           children: [
-
-            /// Main Page
             IndexedStack(
               index: _currentIndex,
               children: mainPages,
             ),
 
-            /// SubPage Overlay
             if (_activeSubPage != null)
               Positioned.fill(
                 child: Container(
                   color: Theme.of(context)
                       .scaffoldBackgroundColor,
-
                   child: _activeSubPage!,
                 ),
               ),
@@ -168,19 +157,13 @@ class _MainScreenState extends State<MainScreen> {
         ),
       ),
 
-      /// ===== Bottom Navigation =====
       bottomNavigationBar: CustomNavigationBar(
         selectedIndex: _currentIndex,
-
         screenSize: MediaQuery.of(context).size,
 
         onDestinationSelected: (index) {
           setState(() {
-
-            /// เปลี่ยนหน้า Bottom Nav
             _currentIndex = index;
-
-            /// ปิด SubPage ทุกครั้ง
             _activeSubPage = null;
           });
         },

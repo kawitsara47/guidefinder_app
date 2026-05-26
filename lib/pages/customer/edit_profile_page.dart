@@ -55,7 +55,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      
+
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -82,10 +82,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
             child: ListView(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.white),
-                  title: const Text("ออกจากระบบ", style: TextStyle(color: Colors.white, fontSize: 16)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  title: const Text(
+                    "ออกจากระบบ",
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  ),
                   onTap: logout,
-                )
+                ),
               ],
             ),
           ),
@@ -101,7 +104,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   const SizedBox(height: 25),
                   const Text(
                     "แก้ไขโปรไฟล์",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF555555)),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF555555),
+                    ),
                   ),
                   const SizedBox(height: 25),
 
@@ -110,7 +117,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const SizedBox(width: 80), 
+                      const SizedBox(width: 80),
                       Expanded(
                         child: Center(
                           child: Stack(
@@ -126,10 +133,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(36),
                                   child: imageFile != null
-                                      ? Image.file(imageFile!, fit: BoxFit.cover)
-                                      : (imageUrl != null && imageUrl!.isNotEmpty)
-                                          ? Image.network(imageUrl!, fit: BoxFit.cover)
-                                          : const Icon(Icons.person, size: 85, color: Colors.white),
+                                      ? Image.file(
+                                          imageFile!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : (imageUrl != null &&
+                                            imageUrl!.isNotEmpty)
+                                      ? Image.network(
+                                          imageUrl!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : const Icon(
+                                          Icons.person,
+                                          size: 85,
+                                          color: Colors.white,
+                                        ),
                                 ),
                               ),
                               Positioned(
@@ -144,7 +162,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                       color: Color(0xFF72A4E8),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.edit, size: 16, color: Colors.white),
+                                    child: const Icon(
+                                      Icons.edit,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -158,21 +180,31 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           side: const BorderSide(color: Color(0xFFE07A5F)),
                           minimumSize: const Size(85, 32),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        child: const Text("ลบบัญชี", style: TextStyle(color: Color(0xFFE07A5F), fontSize: 12)),
+                        child: const Text(
+                          "ลบบัญชี",
+                          style: TextStyle(
+                            color: Color(0xFFE07A5F),
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 20),
 
-                  // ================= NAME =================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text("ชื่อจริง นามสกุล", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                      child: Text(
+                        "ชื่อจริง นามสกุล",
+                        style: TextStyle(color: Colors.grey, fontSize: 15),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -184,22 +216,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF8BB5F1),
+                          ),
                         ),
                       ),
                     ),
                   ),
 
-                  // ================= PHONE =================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text("เบอร์โทรศัพท์", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                      child: Text(
+                        "เบอร์โทรศัพท์",
+                        style: TextStyle(color: Colors.grey, fontSize: 15),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -212,22 +250,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF8BB5F1),
+                          ),
                         ),
                       ),
                     ),
                   ),
 
-                  // ================= EMAIL =================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text("อีเมล", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                      child: Text(
+                        "อีเมล",
+                        style: TextStyle(color: Colors.grey, fontSize: 15),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -239,22 +283,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF8BB5F1),
+                          ),
                         ),
                       ),
                     ),
                   ),
 
-                  // ================= PASSWORD =================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text("รหัสผ่าน", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                      child: Text(
+                        "รหัสผ่าน",
+                        style: TextStyle(color: Colors.grey, fontSize: 15),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -267,22 +317,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF8BB5F1),
+                          ),
                         ),
                       ),
                     ),
                   ),
 
-                  // ================= CONFIRM =================
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text("ยืนยันรหัสผ่าน", style: TextStyle(color: Colors.grey, fontSize: 15)),
+                      child: Text(
+                        "ยืนยันรหัสผ่าน",
+                        style: TextStyle(color: Colors.grey, fontSize: 15),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -295,11 +351,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE0E0E0),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFF8BB5F1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF8BB5F1),
+                          ),
                         ),
                       ),
                     ),
@@ -307,7 +367,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
                   const SizedBox(height: 40),
 
-                  // ================= SUBMIT BUTTON =================
                   SizedBox(
                     width: 160,
                     height: 44,
@@ -315,18 +374,27 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       onPressed: submitting ? null : updateProfile,
                       style: TextButton.styleFrom(
                         backgroundColor: const Color(0xFF7FA9E9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 0,
                       ),
                       child: submitting
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
                             )
                           : const Text(
                               "ยืนยัน",
-                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                     ),
                   ),
@@ -338,11 +406,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // ================= API FUNCTIONS =================
-
   Future<void> fetchUser() async {
     try {
-      final res = await http.get(Uri.parse(ApiEndpoints.getProfile(widget.userId)));
+      final res = await http.get(
+        Uri.parse(ApiEndpoints.getProfile(widget.userId)),
+      );
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body)['data'];
         setState(() {
@@ -361,7 +429,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> updateProfile() async {
-    if (nameCtrl.text.isEmpty || phoneCtrl.text.isEmpty || emailCtrl.text.isEmpty) {
+    if (nameCtrl.text.isEmpty ||
+        phoneCtrl.text.isEmpty ||
+        emailCtrl.text.isEmpty) {
       showMessage("กรุณากรอกข้อมูล ชื่อ เบอร์โทร และอีเมลให้ครบถ้วน");
       return;
     }
@@ -390,12 +460,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
       req.fields['cus_email'] = emailCtrl.text;
 
       if (passwordCtrl.text.isNotEmpty) {
-        req.fields['cus_password'] = passwordCtrl.text; 
+        req.fields['cus_password'] = passwordCtrl.text;
       }
 
       if (imageFile != null) {
         req.files.add(
-          await http.MultipartFile.fromPath('cus_imageprofile', imageFile!.path),
+          await http.MultipartFile.fromPath(
+            'cus_imageprofile',
+            imageFile!.path,
+          ),
         );
       }
 
@@ -424,7 +497,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text("ยืนยันการลบบัญชี"),
-          content: const Text("คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีนี้? การกระทำนี้ไม่สามารถย้อนคืนได้"),
+          content: const Text(
+            "คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีนี้? การกระทำนี้ไม่สามารถย้อนคืนได้",
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -445,21 +520,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> deleteAccount() async {
     setState(() => loading = true);
+
     try {
       final res = await http.delete(
-        Uri.parse(ApiEndpoints.updateCustomerProfile(widget.userId)), 
+        Uri.parse(ApiEndpoints.deleteCustomer(widget.userId)),
+        headers: {"Content-Type": "application/json"},
       );
 
       if (res.statusCode == 200) {
         showMessage("ลบบัญชีสำเร็จแล้ว");
+
         logout();
       } else {
         setState(() => loading = false);
-        showMessage("ไม่สามารถลบบัญชีได้ในขณะนี้");
+
+        showMessage("ไม่สามารถลบบัญชีได้");
       }
     } catch (e) {
       setState(() => loading = false);
-      showMessage("เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อลบบัญชี");
+
+      showMessage("เกิดข้อผิดพลาด: $e");
     }
   }
 

@@ -232,8 +232,8 @@ class _LoginState extends State<Login> {
         final role = data['role'];
         final userId = data['user']['id'];
 
-        // ✅ SESSION (แทน shared preferences)
-        await Session.saveLogin(userId: data['user']['id'], role: data['role']);
+        // ✅ SESSION
+        await Session.saveLogin(userId: userId, role: role);
 
         if (!mounted) return;
 
@@ -242,10 +242,12 @@ class _LoginState extends State<Login> {
             context,
             MaterialPageRoute(builder: (_) => MainScreen(userId: userId)),
           );
-        } else if (role == 'admin') {
+        } else if (role == 'admin' || role == 'superadmin') { // ✅ เพิ่ม superadmin
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => UserManagementScreen()),
+            MaterialPageRoute(
+              builder: (_) => UserManagementScreen(role: role), // ✅ ส่ง role ไปด้วย
+            ),
           );
         } else if (role == 'guide') {
           Navigator.pushReplacement(
@@ -259,9 +261,9 @@ class _LoginState extends State<Login> {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("เกิดข้อผิดพลาด")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("เกิดข้อผิดพลาด")),
+      );
     } finally {
       if (mounted) setState(() => isLoading = false);
     }

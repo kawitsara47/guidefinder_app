@@ -7,6 +7,7 @@ import 'package:guide_finder_application/pages/customer/my_bookings_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_datepicker/datepicker.dart';
+import 'package:guide_finder_application/pages/customer/main_screen.dart';
 
 class GuideBookingPage extends StatefulWidget {
   final int guideId;
@@ -37,12 +38,14 @@ class GuideBookingPage extends StatefulWidget {
 }
 
 class _GuideBookingPageState extends State<GuideBookingPage> {
+  final DateRangePickerController _datePickerController =
+      DateRangePickerController();
+
   final TextEditingController _peopleController = TextEditingController(
     text: "1",
   );
 
   final Color primaryBlue = const Color(0xFF1976D2);
-  // 🩵 กำหนดสีฟ้าอ่อนสำหรับปุ่มด้านล่าง
   final Color buttonBlue = const Color(0xFF90CAF9);
 
   DateTime startDate = DateTime.now();
@@ -62,14 +65,12 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
 
   @override
   void dispose() {
+    _datePickerController.dispose();
     _peopleController.dispose();
     super.dispose();
   }
 
-  // ================= NORMALIZE DATE & CHECKER =================
-  DateTime normalize(DateTime d) {
-    return DateTime(d.year, d.month, d.day);
-  }
+  DateTime normalize(DateTime d) => DateTime(d.year, d.month, d.day);
 
   bool isUnavailable(DateTime date) {
     final d = normalize(date);
@@ -100,25 +101,84 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
           ),
         ),
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
 
-            const Text(
-              "การจอง",
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
+            const Center(
+              child: Text(
+                "การจอง",
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
               ),
             ),
 
             const SizedBox(height: 20),
 
-            // ================= CALENDAR =================
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: widget.guideImage.isNotEmpty
+                        ? Image.network(
+                            widget.guideImage,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _placeholderAvatar(),
+                          )
+                        : _placeholderAvatar(),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "คุณ ${widget.guideName}",
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      Text(
+                        "ภาษาสื่อสาร : ${widget.languages}",
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -133,23 +193,18 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
               ),
               padding: const EdgeInsets.all(12),
               child: SfDateRangePicker(
+                controller: _datePickerController,
                 backgroundColor: Colors.white,
-
                 selectionMode: DateRangePickerSelectionMode.range,
                 minDate: DateTime.now(),
                 enablePastDates: false,
-
                 selectionShape: DateRangePickerSelectionShape.circle,
                 selectionRadius: 18,
-
                 selectionColor: primaryBlue,
                 startRangeSelectionColor: primaryBlue,
                 endRangeSelectionColor: primaryBlue,
                 rangeSelectionColor: primaryBlue.withOpacity(0.2),
-
-                selectableDayPredicate: (date) {
-                  return !isUnavailable(date);
-                },
+                selectableDayPredicate: (date) => !isUnavailable(date),
 
                 cellBuilder:
                     (BuildContext context, DateRangePickerCellDetails details) {
@@ -184,28 +239,77 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
                   if (args.value is PickerDateRange) {
                     final range = args.value;
 
-                    if (range.startDate != null && range.endDate != null) {
-                      setState(() {
-                        startDate = range.startDate!;
-                        endDate = range.endDate!;
-                      });
-                      calculatePrice();
+                    if (range.startDate != null) {
+                      if (isUnavailable(range.startDate!)) {
+                        _datePickerController.selectedRange =
+                            const PickerDateRange(null, null);
+                        return;
+                      }
+
+                      if (range.endDate != null) {
+                        if (isUnavailable(range.endDate!)) {
+                          _datePickerController.selectedRange =
+                              const PickerDateRange(null, null);
+                          return;
+                        }
+
+                        DateTime checkDate = range.startDate!;
+                        bool containsUnavailable = false;
+
+                        while (!checkDate.isAfter(range.endDate!)) {
+                          if (isUnavailable(checkDate)) {
+                            containsUnavailable = true;
+                            break;
+                          }
+
+                          checkDate = checkDate.add(const Duration(days: 1));
+                        }
+
+                        if (containsUnavailable) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'ไม่สามารถเลือกช่วงเวลาที่ทับวันจองแล้วได้',
+                              ),
+                            ),
+                          );
+
+                          _datePickerController.selectedRange =
+                              const PickerDateRange(null, null);
+
+                          return;
+                        }
+
+                        setState(() {
+                          startDate = range.startDate!;
+                          endDate = range.endDate!;
+                        });
+
+                        calculatePrice();
+                      } else {
+                        setState(() {
+                          startDate = range.startDate!;
+                          endDate = range.startDate!;
+                        });
+
+                        calculatePrice();
+                      }
                     }
                   }
                 },
               ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 24),
 
-            // ================= PEOPLE =================
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  "จำนวนคน",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  "จำนวน คน",
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
+
                 Row(
                   children: [
                     IconButton(
@@ -216,6 +320,7 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
                         size: 32,
                       ),
                     ),
+
                     SizedBox(
                       width: 60,
                       child: TextField(
@@ -228,9 +333,35 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                         ),
-                        onChanged: (_) => calculatePrice(),
+                        onChanged: (value) {
+                          int people = int.tryParse(value) ?? 1;
+
+                          if (people > widget.maxPeople) {
+                            _peopleController.text = widget.maxPeople
+                                .toString();
+
+                            _peopleController.selection =
+                                TextSelection.fromPosition(
+                                  TextPosition(
+                                    offset: _peopleController.text.length,
+                                  ),
+                                );
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  "ไกด์รับได้สูงสุด ${widget.maxPeople} คน",
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+
+                          calculatePrice();
+                        },
                       ),
                     ),
+
                     IconButton(
                       onPressed: increasePeople,
                       icon: Icon(
@@ -244,41 +375,38 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
 
-            // ================= INFO =================
             _info("สถานที่", widget.locationName),
             _info("จังหวัด", widget.province),
-            _info("สูงสุด", "${widget.maxPeople} คน"),
-            _info(
-              "ราคาต่อวัน",
-              "${NumberFormat('#,###').format(widget.pricePerDay)} บาท",
-            ),
-            _info("จำนวนวัน", "$totalDays วัน"),
 
-            const Divider(height: 35),
+            const SizedBox(height: 16),
 
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                "${NumberFormat('#,###').format(totalPrice)} บาท",
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+            const Text(
+              "รายละเอียดการชำระเงิน",
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
               ),
+            ),
+
+            const Divider(height: 20, thickness: 1, color: Color(0xFFE0E0E0)),
+
+            _info(
+              "การชำระเงินทั้งหมด(บาท)",
+              NumberFormat('#,###').format(totalPrice),
             ),
 
             const SizedBox(height: 30),
 
-            // ================= BUTTON (สีฟ้าอ่อน) =================
             SizedBox(
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
                 onPressed: saveBooking,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: buttonBlue, // เปลี่ยนเป็นสีฟ้าอ่อนแล้ว
+                  backgroundColor: buttonBlue,
                   shadowColor: buttonBlue.withOpacity(0.3),
                   elevation: 2,
                   shape: RoundedRectangleBorder(
@@ -290,8 +418,7 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors
-                        .white, // ตัวหนังสือสีขาวตัดกับพื้นหลังฟ้าอ่อนชัดเจน
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -301,6 +428,18 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _placeholderAvatar() {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: buttonBlue.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(Icons.person, color: primaryBlue, size: 32),
     );
   }
 
@@ -331,6 +470,7 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
 
   void calculatePrice() {
     int people = int.tryParse(_peopleController.text) ?? 1;
+
     int days = endDate.difference(startDate).inDays + 1;
 
     setState(() {
@@ -341,14 +481,23 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
 
   void increasePeople() {
     int p = int.tryParse(_peopleController.text) ?? 1;
+
     if (p < widget.maxPeople) {
       _peopleController.text = (p + 1).toString();
       calculatePrice();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("ไกด์รับได้สูงสุด ${widget.maxPeople} คน"),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
   void decreasePeople() {
     int p = int.tryParse(_peopleController.text) ?? 1;
+
     if (p > 1) {
       _peopleController.text = (p - 1).toString();
       calculatePrice();
@@ -362,12 +511,14 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
       );
 
       final data = jsonDecode(res.body);
+
       List temp = data["data"] ?? [];
 
       List<DateTime> dates = [];
 
       for (var item in temp) {
         DateTime start = DateTime.parse(item["booking_start_date"]).toLocal();
+
         DateTime end = DateTime.parse(item["booking_end_date"]).toLocal();
 
         for (
@@ -388,13 +539,25 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
   }
 
   Future<void> saveBooking() async {
+    final people = int.tryParse(_peopleController.text) ?? 1;
+
+    if (people > widget.maxPeople) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("ไกด์รับได้สูงสุด ${widget.maxPeople} คน"),
+          backgroundColor: Colors.black,
+        ),
+      );
+      return;
+    }
+
     final userId = await Session.getUserId();
 
     final body = {
       "gid": widget.guideId,
       "cid": userId,
       "travel_id": widget.locationId,
-      "people": int.tryParse(_peopleController.text) ?? 1,
+      "people": people,
       "start_date": DateFormat('yyyy-MM-dd').format(startDate),
       "end_date": DateFormat('yyyy-MM-dd').format(endDate),
       "total_price": totalPrice,
@@ -407,18 +570,23 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
         body: jsonEncode(body),
       );
 
-      debugPrint("STATUS: ${res.statusCode}");
-      debugPrint("BODY: ${res.body}");
-
       if (!mounted) return;
 
       if (res.statusCode == 201) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("ส่งคำขอการจองสำเร็จแล้ว"),
+            backgroundColor: Colors.green,
+          ),
+        );
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const MyBookingsPage()),
         );
       } else {
         final msg = jsonDecode(res.body)["message"] ?? "จองไม่สำเร็จ";
+
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(msg)));

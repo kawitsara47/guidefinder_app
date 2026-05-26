@@ -14,12 +14,10 @@ class CustomerBookingDetail extends StatefulWidget {
   const CustomerBookingDetail({super.key});
 
   @override
-  State<CustomerBookingDetail> createState() =>
-      _CustomerBookingDetailState();
+  State<CustomerBookingDetail> createState() => _CustomerBookingDetailState();
 }
 
-class _CustomerBookingDetailState
-    extends State<CustomerBookingDetail> {
+class _CustomerBookingDetailState extends State<CustomerBookingDetail> {
   List bookings = [];
 
   bool isLoading = true;
@@ -33,112 +31,70 @@ class _CustomerBookingDetailState
   // ================= FETCH BOOKINGS =================
 
   Future<void> fetchBookings() async {
-  try {
+    try {
+      setState(() {
+        isLoading = true;
+      });
 
-    setState(() {
-      isLoading = true;
-    });
+      final guideId = await Session.getGuideId();
 
-    final guideId = await Session.getGuideId();
+      debugPrint("GUIDE ID => $guideId");
 
-    debugPrint(
-      "GUIDE ID => $guideId",
-    );
+      if (guideId == null) {
+        setState(() {
+          isLoading = false;
+        });
 
-    if (guideId == null) {
+        debugPrint("GUIDE ID IS NULL");
 
+        return;
+      }
+
+      final url = ApiEndpoints.getGuideBookings(guideId.toString());
+
+      debugPrint("FETCH URL => $url");
+
+      final response = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint("STATUS CODE => ${response.statusCode}");
+
+      debugPrint("RESPONSE BODY => ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        final List bookingData = data["data"] ?? [];
+
+        debugPrint("BOOKING COUNT => ${bookingData.length}");
+
+        setState(() {
+          bookings = bookingData;
+          isLoading = false;
+        });
+      } else {
+        setState(() {
+          isLoading = false;
+        });
+
+        debugPrint("API ERROR => ${response.statusCode}");
+      }
+    } catch (e) {
       setState(() {
         isLoading = false;
       });
 
-      debugPrint(
-        "GUIDE ID IS NULL",
-      );
-
-      return;
+      debugPrint("FETCH ERROR => $e");
     }
-
-    // ================= URL =================
-
-    final url =
-        ApiEndpoints.getGuideBookings(
-      guideId.toString(),
-    );
-
-    debugPrint(
-      "FETCH URL => $url",
-    );
-
-    // ================= API =================
-
-    final response = await http
-        .get(Uri.parse(url))
-        .timeout(
-          const Duration(seconds: 10),
-        );
-
-    debugPrint(
-      "STATUS CODE => ${response.statusCode}",
-    );
-
-    debugPrint(
-      "RESPONSE BODY => ${response.body}",
-    );
-
-    // ================= SUCCESS =================
-
-    if (response.statusCode == 200) {
-
-      final data =
-          jsonDecode(response.body);
-
-      final List bookingData =
-          data["data"] ?? [];
-
-      debugPrint(
-        "BOOKING COUNT => ${bookingData.length}",
-      );
-
-      setState(() {
-        bookings = bookingData;
-        isLoading = false;
-      });
-
-    } else {
-
-      setState(() {
-        isLoading = false;
-      });
-
-      debugPrint(
-        "API ERROR => ${response.statusCode}",
-      );
-    }
-
-  } catch (e) {
-
-    setState(() {
-      isLoading = false;
-    });
-
-    debugPrint(
-      "FETCH ERROR => $e",
-    );
   }
-}
 
   // ================= ACCEPT BOOKING =================
 
-  Future<void> acceptBooking(
-    int bookingId,
-  ) async {
+  Future<void> acceptBooking(int bookingId) async {
     try {
       final response = await http.patch(
-        Uri.parse(
-          ApiEndpoints.acceptBooking(
-            bookingId.toString(),
-          ),
-        ),
+        Uri.parse(ApiEndpoints.acceptBooking(bookingId.toString())),
       );
 
       final data = jsonDecode(response.body);
@@ -146,15 +102,19 @@ class _CustomerBookingDetailState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            data["message"] ?? "รับงานสำเร็จ",
-          ),
-        ),
+        SnackBar(content: Text(data["message"] ?? "รับงานสำเร็จ")),
       );
 
       if (response.statusCode == 200) {
-        fetchBookings();
+        await fetchBookings();
+
+        // 🔥 เด้งไปหน้า "รับงาน"
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const CustomerBookingDetailScreen(),
+          ),
+        );
       }
     } catch (e) {
       debugPrint("ACCEPT ERROR => $e");
@@ -169,9 +129,7 @@ class _CustomerBookingDetailState
     try {
       final parsed = DateTime.parse(date);
 
-      return DateFormat(
-        'dd/MM/yyyy',
-      ).format(parsed);
+      return DateFormat('dd/MM/yyyy').format(parsed);
     } catch (e) {
       return "-";
     }
@@ -209,24 +167,14 @@ class _CustomerBookingDetailState
       onTap: onTap,
 
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
 
         decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.grey.shade300
-              : Colors.white,
+          color: isSelected ? Colors.grey.shade300 : Colors.white,
 
-          border: Border.all(
-            color: const Color(0xFFE0E0E0),
-            width: 1,
-          ),
+          border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
 
-          borderRadius: BorderRadius.circular(
-            30,
-          ),
+          borderRadius: BorderRadius.circular(30),
         ),
 
         child: Text(
@@ -235,13 +183,9 @@ class _CustomerBookingDetailState
           style: TextStyle(
             fontSize: 16,
 
-            fontWeight: isSelected
-                ? FontWeight.bold
-                : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
 
-            color: isSelected
-                ? Colors.black87
-                : const Color(0xFF9E9E9E),
+            color: isSelected ? Colors.black87 : const Color(0xFF9E9E9E),
           ),
         ),
       ),
@@ -266,22 +210,14 @@ class _CustomerBookingDetailState
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
 
-            shaderCallback: (bounds) =>
-                const LinearGradient(
-              colors: [
-                Color(0xFF8E44AD),
-                Color(0xFF1976D2),
-                Color(0xFF00BCD4),
-              ],
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [Color(0xFF8E44AD), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds),
 
             child: const Text(
               'GuideFinderApp',
 
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
           ),
         ),
@@ -296,9 +232,7 @@ class _CustomerBookingDetailState
               ),
 
               onPressed: () {
-                Scaffold.of(
-                  context,
-                ).openEndDrawer();
+                Scaffold.of(context).openEndDrawer();
               },
             ),
           ),
@@ -308,7 +242,6 @@ class _CustomerBookingDetailState
       ),
 
       // ================= DRAWER =================
-
       endDrawer: Drawer(
         child: Container(
           color: const Color(0xFF8BB5F1),
@@ -322,54 +255,38 @@ class _CustomerBookingDetailState
                   title: const Text(
                     'แก้ไขโปรไฟล์',
 
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
 
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            const EditProfileScreen(),
+                        builder: (context) => const EditProfileScreen(),
                       ),
                     );
                   },
                 ),
 
-                const Divider(
-                  color: Colors.white54,
-                  thickness: 1,
-                ),
+                const Divider(color: Colors.white54, thickness: 1),
 
                 ListTile(
                   title: const Text(
                     'ออกจากระบบ',
 
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
 
                   onTap: () {
                     Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            const Login(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const Login()),
                       (route) => false,
                     );
                   },
                 ),
 
-                const Divider(
-                  color: Colors.white54,
-                  thickness: 1,
-                ),
+                const Divider(color: Colors.white54, thickness: 1),
               ],
             ),
           ),
@@ -377,35 +294,25 @@ class _CustomerBookingDetailState
       ),
 
       // ================= BODY =================
-
       body: isLoading
-          ? const Center(
-              child:
-                  CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: fetchBookings,
 
               child: SingleChildScrollView(
-                physics:
-                    const AlwaysScrollableScrollPhysics(),
+                physics: const AlwaysScrollableScrollPhysics(),
 
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 10,
                 ),
 
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     const Padding(
-                      padding: EdgeInsets.only(
-                        top: 20,
-                        bottom: 10,
-                      ),
+                      padding: EdgeInsets.only(top: 20, bottom: 10),
 
                       child: Center(
                         child: Text(
@@ -413,10 +320,8 @@ class _CustomerBookingDetailState
 
                           style: TextStyle(
                             fontSize: 24,
-                            fontWeight:
-                                FontWeight.bold,
-                            color:
-                                Color(0xFF616161),
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF616161),
                           ),
                         ),
                       ),
@@ -425,13 +330,9 @@ class _CustomerBookingDetailState
                     const SizedBox(height: 10),
 
                     // ================= STATUS BUTTONS =================
-
                     Row(
                       children: [
-                        _buildFilterButton(
-                          'จอง',
-                          isSelected: true,
-                        ),
+                        _buildFilterButton('จอง', isSelected: true),
 
                         const SizedBox(width: 10),
 
@@ -470,115 +371,69 @@ class _CustomerBookingDetailState
                     const SizedBox(height: 20),
 
                     // ================= EMPTY =================
-
                     if (bookings.isEmpty)
                       const Center(
                         child: Padding(
-                          padding:
-                              EdgeInsets.only(
-                            top: 100,
-                          ),
+                          padding: EdgeInsets.only(top: 100),
 
                           child: Text(
                             'ไม่มีรายการจอง',
 
-                            style: TextStyle(
-                              fontSize: 18,
-                              color:
-                                  Colors.grey,
-                            ),
+                            style: TextStyle(fontSize: 18, color: Colors.grey),
                           ),
                         ),
                       ),
 
                     // ================= LIST =================
-
                     ListView.builder(
                       shrinkWrap: true,
 
-                      physics:
-                          const NeverScrollableScrollPhysics(),
+                      physics: const NeverScrollableScrollPhysics(),
 
-                      itemCount:
-                          bookings.length,
+                      itemCount: bookings.length,
 
-                      itemBuilder:
-                          (context, index) {
-                        final booking =
-                            bookings[index];
+                      itemBuilder: (context, index) {
+                        final booking = bookings[index];
 
                         final int currentStatus =
-                            booking[
-                                    "booking_status"] ??
-                                0;
+                            booking["booking_status"] ?? 0;
 
                         // 🔥 แสดงเฉพาะ status 0
-                        if (currentStatus !=
-                            0) {
+                        if (currentStatus != 0) {
                           return const SizedBox();
                         }
 
-                        final customerName =
-                            booking["cus_name"] ??
-                                "-";
+                        final customerName = booking["cus_name"] ?? "-";
 
-                        final location =
-                            booking[
-                                    "travel_name"] ??
-                                "-";
+                        final location = booking["travel_name"] ?? "-";
 
-                        final province =
-                            booking[
-                                    "location_province"] ??
-                                "-";
+                        final province = booking["location_province"] ?? "-";
 
-                        final price = booking[
-                                    "booking_total_price"]
-                                ?.toString() ??
-                            "0";
+                        final price =
+                            booking["booking_total_price"]?.toString() ?? "0";
 
-                        final status =
-                            bookingStatusText(
-                          currentStatus,
-                        );
+                        final status = bookingStatusText(currentStatus);
 
                         final travelPeriod =
                             "${formatDate(booking["booking_start_date"] ?? '')} - ${formatDate(booking["booking_end_date"] ?? '')}";
 
                         return Container(
-                          margin:
-                              const EdgeInsets.only(
-                            bottom: 20,
-                          ),
+                          margin: const EdgeInsets.only(bottom: 20),
 
                           width: double.infinity,
 
-                          padding:
-                              const EdgeInsets.all(
-                            20,
-                          ),
+                          padding: const EdgeInsets.all(20),
 
-                          decoration:
-                              BoxDecoration(
+                          decoration: BoxDecoration(
                             color: Colors.white,
 
-                            borderRadius:
-                                BorderRadius.circular(
-                              10,
-                            ),
+                            borderRadius: BorderRadius.circular(10),
 
                             boxShadow: const [
                               BoxShadow(
-                                color:
-                                    Color.fromRGBO(
-                                  0,
-                                  0,
-                                  0,
-                                  0.05,
-                                ),
+                                color: Color.fromRGBO(0, 0, 0, 0.05),
 
-                                offset:
-                                    Offset(0, 2),
+                                offset: Offset(0, 2),
 
                                 blurRadius: 4,
                               ),
@@ -586,269 +441,183 @@ class _CustomerBookingDetailState
                           ),
 
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment
-                                    .start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
 
                             children: [
                               Text(
                                 customerName,
 
-                                style:
-                                    const TextStyle(
+                                style: const TextStyle(
                                   fontSize: 18,
-                                  fontWeight:
-                                      FontWeight
-                                          .bold,
-                                  color: Color(
-                                    0xff424242,
-                                  ),
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xff424242),
                                 ),
                               ),
 
-                              const SizedBox(
-                                height: 10,
-                              ),
+                              const SizedBox(height: 10),
 
                               Text(
                                 location,
-                                style:
-                                    const TextStyle(
-                                  fontSize: 16,
-                                ),
+                                style: const TextStyle(fontSize: 16),
                               ),
 
                               Text(
                                 province,
-                                style:
-                                    const TextStyle(
-                                  fontSize: 16,
-                                ),
+                                style: const TextStyle(fontSize: 16),
                               ),
 
-                              const SizedBox(
-                                height: 15,
-                              ),
+                              const SizedBox(height: 15),
 
                               const Text(
                                 'ช่วงเวลาเดินทาง',
 
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: Color(
-                                    0xff616161,
-                                  ),
+                                  color: Color(0xff616161),
                                 ),
                               ),
 
                               Text(
                                 travelPeriod,
 
-                                style:
-                                    const TextStyle(
+                                style: const TextStyle(
                                   fontSize: 16,
-                                  fontWeight:
-                                      FontWeight
-                                          .w500,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
 
-                              const SizedBox(
-                                height: 15,
-                              ),
+                              const SizedBox(height: 15),
 
                               Row(
                                 children: [
                                   const Text(
                                     'ราคารวม/วัน/คน',
 
-                                    style:
-                                        TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
-                                      color:
-                                          Color(
-                                        0xff616161,
-                                      ),
+                                      color: Color(0xff616161),
                                     ),
                                   ),
 
-                                  const SizedBox(
-                                    width: 5,
-                                  ),
+                                  const SizedBox(width: 5),
 
                                   Text(
                                     price,
 
-                                    style:
-                                        const TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 16,
-                                      fontWeight:
-                                          FontWeight
-                                              .bold,
-                                      color: Colors
-                                          .green,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
                                     ),
                                   ),
                                 ],
                               ),
 
-                              const SizedBox(
-                                height: 15,
-                              ),
+                              const SizedBox(height: 15),
 
                               Row(
                                 children: [
                                   const Text(
                                     'สถานะ:',
 
-                                    style:
-                                        TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
-                                      color:
-                                          Color(
-                                        0xff616161,
-                                      ),
+                                      color: Color(0xff616161),
                                     ),
                                   ),
 
-                                  const SizedBox(
-                                    width: 5,
-                                  ),
+                                  const SizedBox(width: 5),
 
                                   Text(
                                     status,
 
-                                    style:
-                                        const TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 16,
-                                      fontWeight:
-                                          FontWeight
-                                              .w500,
-                                      color: Color(
-                                        0xFFFFA500,
-                                      ),
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFFFFA500),
                                     ),
                                   ),
                                 ],
                               ),
 
-                              const SizedBox(
-                                height: 20,
-                              ),
+                              const SizedBox(height: 20),
 
                               Row(
                                 children: [
                                   Expanded(
-                                    child:
-                                        OutlinedButton(
-                                      onPressed:
-                                          () {},
+                                    child: OutlinedButton(
+                                      onPressed: () {},
 
-                                      style:
-                                          OutlinedButton.styleFrom(
-                                        foregroundColor:
-                                            const Color(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: const Color(
                                           0xFFFF5252,
                                         ),
 
-                                        side:
-                                            const BorderSide(
-                                          color:
-                                              Color(
-                                            0xFFFF5252,
-                                          ),
-                                          width:
-                                              1.5,
+                                        side: const BorderSide(
+                                          color: Color(0xFFFF5252),
+                                          width: 1.5,
                                         ),
 
-                                        shape:
-                                            RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
                                             8,
                                           ),
                                         ),
 
-                                        padding:
-                                            const EdgeInsets.symmetric(
-                                          vertical:
-                                              12,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
                                         ),
 
-                                        backgroundColor:
-                                            Colors
-                                                .white,
+                                        backgroundColor: Colors.white,
                                       ),
 
-                                      child:
-                                          const Text(
+                                      child: const Text(
                                         'ยกเลิก',
 
-                                        style:
-                                            TextStyle(
-                                          fontSize:
-                                              16,
-                                          fontWeight:
-                                              FontWeight.bold,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
                                   ),
 
-                                  const SizedBox(
-                                    width: 15,
-                                  ),
+                                  const SizedBox(width: 15),
 
                                   Expanded(
-                                    child:
-                                        ElevatedButton(
-                                      onPressed:
-                                          () async {
+                                    child: ElevatedButton(
+                                      onPressed: () async {
                                         await acceptBooking(
-                                          booking[
-                                              "booking_queue_id"],
+                                          booking["booking_queue_id"],
                                         );
                                       },
 
-                                      style:
-                                          ElevatedButton.styleFrom(
-                                        backgroundColor:
-                                            const Color(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(
                                           0xFF1976D2,
                                         ),
 
-                                        foregroundColor:
-                                            Colors
-                                                .white,
+                                        foregroundColor: Colors.white,
 
-                                        elevation:
-                                            0,
+                                        elevation: 0,
 
-                                        shape:
-                                            RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
                                             8,
                                           ),
                                         ),
 
-                                        padding:
-                                            const EdgeInsets.symmetric(
-                                          vertical:
-                                              12,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
                                         ),
                                       ),
 
-                                      child:
-                                          const Text(
+                                      child: const Text(
                                         'รับงาน',
 
-                                        style:
-                                            TextStyle(
-                                          fontSize:
-                                              16,
-                                          fontWeight:
-                                              FontWeight.bold,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),

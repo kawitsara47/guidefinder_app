@@ -64,7 +64,7 @@ class _HomepageState extends State<Homepage> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 40),
                 child: Text(
-                  'เลือกไกด์มืออาชีพที่เชี่ยวชาญแต่ละพื้นที่\nค้นหาไกด์ตามจุดหมายปลายทาง หรือสไตล์การท่องเที่ยว\nรองรับทั้งไกด์ท้องถิ่นและไกด์เฉพาะทาง',
+                  'เลือกไกด์มืออาชีพที่เชี่ยวชาญแต่ละพื้นที่\nค้นหาไกด์ตามจุดหมายปลายทางหรือสไตล์การท่องเที่ยว\nรองรับทั้งไกด์ท้องถิ่นและไกด์เฉพาะทาง',
                   style: TextStyle(
                     fontSize: 13,
                     color: Colors.black54,

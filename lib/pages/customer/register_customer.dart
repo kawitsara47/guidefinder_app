@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
-import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
 import 'package:guide_finder_application/pages/register/login.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
@@ -25,14 +24,16 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
 
   InputDecoration _inputDecoration() {
     return InputDecoration(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      filled: true,
+      fillColor: Colors.white,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xff343434), width: 1),
+        borderSide: const BorderSide(color: Color(0xff71B1F2), width: 1.5),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xffcfd8dc), width: 1),
+        borderSide: const BorderSide(color: Color(0xffE0E0E0), width: 1.2),
       ),
     );
   }
@@ -56,7 +57,6 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
       return;
     }
 
-    // เช็คค่าว่าง
     if (emailController.text.isEmpty ||
         passwordController.text.isEmpty ||
         phoneController.text.isEmpty) {
@@ -68,16 +68,13 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
 
     try {
       var uri = Uri.parse(ApiEndpoints.registerCustomer);
-
       var request = http.MultipartRequest("POST", uri);
 
-      // 📌 ส่งข้อมูลไป backend (ต้องตรงกับ API)
       request.fields['cus_name'] = nameController.text;
       request.fields['cus_email'] = emailController.text;
       request.fields['cus_phonenumber'] = phoneController.text;
       request.fields['cus_password'] = passwordController.text;
 
-      // 📌 ส่งรูป
       if (image != null) {
         request.files.add(
           await http.MultipartFile.fromPath('cus_imageprofile', image!.path),
@@ -85,8 +82,6 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
       }
 
       var response = await request.send();
-
-      // 📌 แปลง response
       var resBody = await response.stream.bytesToString();
 
       if (response.statusCode == 201) {
@@ -94,7 +89,6 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
           context,
         ).showSnackBar(const SnackBar(content: Text('สมัครสมาชิกสำเร็จ')));
 
-        // ไปหน้า Login
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const Login()),
@@ -114,7 +108,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Colors.white, // ปรับพื้นหลังเป็นสีขาวตาม UI
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -125,77 +119,76 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) => const LinearGradient(
-              colors: [
-                Color(0xFF8E44AD),
-                Color(0xFF1976D2),
-                Color(0xFF00BCD4),
-              ],
+              colors: [Color(0xFF8E44AD), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds),
             child: const Text(
               'GuideFinderApp',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
           ),
         ),
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               const Center(
                 child: Text(
                   'ลงทะเบียน',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF757575),
+                    color: Color(0xFF616161),
                   ),
                 ),
               ),
               const SizedBox(height: 30),
+
+              // ส่วนอัปโหลดรูปโปรไฟล์ทรงเหลี่ยมมุมโค้ง (Squircle) ตามภาพประกอบ
               Center(
                 child: Stack(
                   children: [
-                    SizedBox(
-                      width: 100,
-                      height: 100,
-                      child: ClipOval(
-                        child: (image != null)
-                            ? Image.file(image!, fit: BoxFit.cover)
-                            : Image.asset(
-                                'assets/images/user.png',
+                    Container(
+                      width: 110,
+                      height: 110,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCCCCCC),
+                        borderRadius: BorderRadius.circular(35),
+                        image: image != null
+                            ? DecorationImage(
+                                image: FileImage(image!),
                                 fit: BoxFit.cover,
-                              ),
+                              )
+                            : null,
                       ),
+                      child: image == null
+                          ? const Icon(
+                              Icons.person,
+                              size: 75,
+                              color: Colors.white,
+                            )
+                          : null,
                     ),
                     Positioned(
                       bottom: 0,
                       right: 0,
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.grey.shade300,
-                            width: 2,
+                      child: GestureDetector(
+                        onTap: _pickImage,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF71B1F2),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
-                        ),
-                        child: InkWell(
-                          onTap: _pickImage,
-                          child: Padding(
-                            padding: const EdgeInsets.all(4.0),
-                            child: Image.asset(
-                              'assets/images/edit-text.png',
-                              fit: BoxFit.contain,
-                            ),
+                          child: const Icon(
+                            Icons.edit,
+                            size: 16,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -203,80 +196,74 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
+
+              // ฟอร์มกรอกข้อมูล
               const Text(
                 'ชื่อจริง นามสกุล',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+                style: TextStyle(color: Color(0xff757575), fontSize: 15),
               ),
-              const SizedBox(height: 5),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: nameController,
-                  decoration: _inputDecoration(),
-                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nameController,
+                decoration: _inputDecoration(),
               ),
               const SizedBox(height: 20),
+
               const Text(
                 'เบอร์โทรศัพท์',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+                style: TextStyle(color: Color(0xff757575), fontSize: 15),
               ),
-              const SizedBox(height: 5),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: _inputDecoration(),
-                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: _inputDecoration(),
               ),
               const SizedBox(height: 20),
+
               const Text(
                 'อีเมล',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+                style: TextStyle(color: Color(0xff757575), fontSize: 15),
               ),
-              const SizedBox(height: 5),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: _inputDecoration(),
-                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: _inputDecoration(),
               ),
               const SizedBox(height: 20),
+
               const Text(
                 'รหัสผ่าน',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+                style: TextStyle(color: Color(0xff757575), fontSize: 15),
               ),
-              const SizedBox(height: 5),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  decoration: _inputDecoration(),
-                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: _inputDecoration(),
               ),
               const SizedBox(height: 20),
+
               const Text(
                 'ยืนยันรหัสผ่าน',
-                style: TextStyle(color: Color(0xff616161), fontSize: 15),
+                style: TextStyle(color: Color(0xff757575), fontSize: 15),
               ),
-              const SizedBox(height: 5),
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: confirmPasswordController,
-                  obscureText: true,
-                  decoration: _inputDecoration(),
-                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: confirmPasswordController,
+                obscureText: true,
+                decoration: _inputDecoration(),
               ),
-              const SizedBox(height: 50),
+
+              const SizedBox(height: 40),
+
+              // ปุ่มสมัครสมาชิก
               Center(
                 child: SizedBox(
-                  width: 150,
-                  height: 40,
+                  width: 180,
+                  height: 46,
                   child: ElevatedButton(
                     onPressed: _register,
                     style: ElevatedButton.styleFrom(
@@ -284,20 +271,20 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                     ),
                     child: const Text(
                       'สมัครสมาชิก',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 80),
+              const SizedBox(height: 40),
             ],
           ),
         ),

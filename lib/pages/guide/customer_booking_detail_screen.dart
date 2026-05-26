@@ -66,52 +66,58 @@ class _CustomerBookingDetailScreenState
   // ================= FINISH BOOKING =================
 
   Future<void> finishBookingJob(int bookingId) async {
-    if (isUpdating) return;
+  if (isUpdating) return;
 
-    setState(() {
-      isUpdating = true;
-    });
+  setState(() {
+    isUpdating = true;
+  });
 
-    try {
-      final response = await http.patch(
-        Uri.parse(ApiEndpoints.finishBooking(bookingId.toString())),
+  try {
+    final response = await http.patch(
+      Uri.parse(ApiEndpoints.finishBooking(bookingId.toString())),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({"booking_status": 3}),
+    );
 
-        headers: {"Content-Type": "application/json"},
-
-        body: jsonEncode({"booking_status": 3}),
-      );
-
-      if (response.statusCode == 200) {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("จบงานสำเร็จ")));
-
-        await loadBookings();
-      } else {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("เกิดข้อผิดพลาด")));
-      }
-    } catch (e) {
-      debugPrint("FINISH ERROR => $e");
-
+    if (response.statusCode == 200) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("จบงานสำเร็จ")),
+      );
+
+      await loadBookings();
+
+      // 🔥 FIX: เด้งไปหน้าจบงาน
+      Navigator.pushReplacement(
         context,
-      ).showSnackBar(SnackBar(content: Text("ERROR : $e")));
-    } finally {
-      if (mounted) {
-        setState(() {
-          isUpdating = false;
-        });
-      }
+        MaterialPageRoute(
+          builder: (_) => const CustomerBookingCompletedScreen(),
+        ),
+      );
+    } else {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("เกิดข้อผิดพลาด")),
+      );
+    }
+  } catch (e) {
+    debugPrint("FINISH ERROR => $e");
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("ERROR : $e")),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        isUpdating = false;
+      });
     }
   }
+}
 
   // ================= FORMAT DATE =================
 

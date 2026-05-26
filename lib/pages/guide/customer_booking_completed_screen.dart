@@ -53,7 +53,7 @@ class _CustomerBookingCompletedScreenState
         final List bookingData = data["data"] ?? [];
 
         setState(() {
-          // ดึงข้อมูลเฉพาะรายการที่จบงานแล้ว (status == 3) ซึ่งถูกกดมาจากหน้ารับงานแล้ว
+          // ดึงข้อมูลเฉพาะรายการที่จบงานแล้ว (status == 3)
           bookings = bookingData
               .where((b) => b["booking_status"] == 3)
               .toList();
@@ -85,7 +85,7 @@ class _CustomerBookingCompletedScreenState
     }
   }
 
-  // ================= FILTER BUTTON =================
+  // ================= FILTER BUTTON WIDGET =================
   Widget _buildFilterButton(
     String text, {
     bool isSelected = false,
@@ -93,26 +93,21 @@ class _CustomerBookingCompletedScreenState
   }) {
     return GestureDetector(
       onTap: onTap,
-
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-
         decoration: BoxDecoration(
+          // สีพื้นหลังของปุ่มตอนที่ถูกเลือก
           color: isSelected ? Colors.grey.shade300 : Colors.white,
-
+          // เส้นขอบของปุ่มฟิลเตอร์
           border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
-
           borderRadius: BorderRadius.circular(30),
         ),
-
         child: Text(
           text,
-
           style: TextStyle(
             fontSize: 16,
-
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-
+            // สีตัวอักษรของปุ่มตอนที่ไม่ได้ถูกเลือก / ถูกเลือก
             color: isSelected ? Colors.black87 : const Color(0xFF9E9E9E),
           ),
         ),
@@ -124,31 +119,27 @@ class _CustomerBookingCompletedScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      // 🟢 ปรับพื้นหลังของทั้งหน้าจอเป็นสีเทาอ่อน เพื่อให้การ์ดสีขาวดูเด่นและลอยขึ้นมา
+      backgroundColor: const Color(0xFFFAFAFA),
+      
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         automaticallyImplyLeading: false,
-
         title: Padding(
           padding: const EdgeInsets.only(left: 8),
-
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
-
             shaderCallback: (bounds) => const LinearGradient(
               colors: [Color(0xFF8E44AD), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds),
-
             child: const Text(
               'GuideFinderApp',
-
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
           ),
         ),
-
         actions: [
           Builder(
             builder: (context) => IconButton(
@@ -157,13 +148,11 @@ class _CustomerBookingCompletedScreenState
                 color: Colors.black54,
                 size: 28,
               ),
-
               onPressed: () {
                 Scaffold.of(context).openEndDrawer();
               },
             ),
           ),
-
           const SizedBox(width: 10),
         ],
       ),
@@ -230,7 +219,6 @@ class _CustomerBookingCompletedScreenState
                       child: Center(
                         child: Text(
                           'การจองของลูกค้า',
-
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -240,6 +228,8 @@ class _CustomerBookingCompletedScreenState
                       ),
                     ),
                     const SizedBox(height: 14),
+                    
+                    // แถบปุ่ม Filter ตัวเลือก
                     Row(
                       children: [
                         _buildFilterButton(
@@ -262,8 +252,7 @@ class _CustomerBookingCompletedScreenState
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    const CustomerBookingDetailScreen(),
+                                builder: (_) => const CustomerBookingDetailScreen(),
                               ),
                             );
                           },
@@ -279,6 +268,8 @@ class _CustomerBookingCompletedScreenState
                       ],
                     ),
                     const SizedBox(height: 30),
+                    
+                    // แสดงผลข้อมูลการจอง
                     bookings.isEmpty
                         ? const Padding(
                             padding: EdgeInsets.only(top: 80),
@@ -300,23 +291,18 @@ class _CustomerBookingCompletedScreenState
                             itemBuilder: (context, index) {
                               final booking = bookings[index];
 
-                              final customerName =
-                                  booking['cus_name'] ?? "ลูกค้า ${index + 1}";
+                              final customerName = booking['cus_name'] ?? "ลูกค้า ${index + 1}";
                               final location = booking['travel_name'] ?? '-';
-                              final province =
-                                  booking['location_province'] ?? '-';
-                              final travelPeriod =
-                                  "${formatDate(booking['booking_start_date'])} - ${formatDate(booking['booking_end_date'])}";
-                              final price =
-                                  booking['booking_total_price']?.toString() ??
-                                  '0';
+                              final province = booking['location_province'] ?? '-';
+                              final travelPeriod = "${formatDate(booking['booking_start_date'])} - ${formatDate(booking['booking_end_date'])}";
+                              final price = booking['booking_total_price']?.toString() ?? '0';
 
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 20),
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: Colors.white, // การ์ดข้อมูลยังคงใช้สีขาวบริสุทธิ์เพื่อความเด่นชัด
                                   borderRadius: BorderRadius.circular(10),
                                   boxShadow: [
                                     BoxShadow(

@@ -153,7 +153,6 @@ class _LicenseCheckScreenState extends State<LicenseCheckScreen> {
     );
   }
 
-  // ---------------- API ----------------
   Future<void> fetchGuides() async {
     setState(() => isLoading = true);
 

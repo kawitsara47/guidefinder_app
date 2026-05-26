@@ -20,7 +20,7 @@ class Session {
       await prefs.setInt('customer_id', userId);
     }
 
-    if (role == "admin") {
+    if (role == "admin" || role == "superadmin") { // ✅ เพิ่ม superadmin
       await prefs.setInt('admin_id', userId);
     }
   }
@@ -53,6 +53,19 @@ class Session {
   static Future<String> getRole() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('role') ?? '';
+  }
+
+  // ================= IS SUPER ADMIN =================
+  static Future<bool> isSuperAdmin() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('role') == 'superadmin';
+  }
+
+  // ================= IS ADMIN =================
+  static Future<bool> isAdmin() async {
+    final prefs = await SharedPreferences.getInstance();
+    final role = prefs.getString('role') ?? '';
+    return role == 'admin' || role == 'superadmin';
   }
 
   // ================= LOGOUT =================

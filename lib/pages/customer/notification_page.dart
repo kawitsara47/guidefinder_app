@@ -39,12 +39,13 @@ class _NotificationPageState extends State<NotificationPage> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: const Color(0xFFF8F9FA), // สีพื้นหลังเทาอ่อนตามรูปภาพ
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
+        centerTitle: false, // ปรับให้ชิดซ้ายตามรูปภาพ
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
@@ -62,14 +63,17 @@ class _NotificationPageState extends State<NotificationPage> {
 
       body: Column(
         children: [
-          const SizedBox(height: 20),
+          const SizedBox(height: 30),
 
-          Text(
-            "แจ้งเตือน",
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
+          // หัวข้อ "แจ้งเตือน" บริเวณตรงกลาง
+          Center(
+            child: Text(
+              "แจ้งเตือน",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade700,
+              ),
             ),
           ),
 
@@ -88,41 +92,74 @@ class _NotificationPageState extends State<NotificationPage> {
                         final item = notifications[index];
 
                         return Padding(
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                           child: Container(
                             width: screenWidth * 0.9,
-                            padding: const EdgeInsets.all(15),
+                            padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(12),
-                            ),
-
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.notifications_active,
-                                  color: Color(0xFF85B1E9),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.03),
+                                  spreadRadius: 1,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
-
-                                const SizedBox(width: 10),
-
+                              ],
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start, // ให้ปุ่มและข้อความชิดบน
+                              children: [
+                                // ฝั่งข้อความแจ้งเตือน (ซ้าย)
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(item['title'] ?? ''),
-                                      const SizedBox(height: 5),
-                                      Text(item['message'] ?? ''),
+                                      Text(
+                                        item['title'] ?? 'การบริการเสร็จเรียบร้อย',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        "หากคุณพอใจ รบกวนช่วยให้คะแนนรีวิว\n${item['message'] ?? ''}",
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: Colors.grey.shade600,
+                                          height: 1.4,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
 
+                                const SizedBox(width: 10),
+
+                                // ปุ่มรีวิวสีฟ้าตามภาพ (ขวา)
                                 ElevatedButton(
                                   onPressed: () {
                                     _showReviewPopup(item['booking_queue_id']);
                                   },
-                                  child: const Text("รีวิว"),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF7FB0EC), // สีฟ้าตามรูปภาพ
+                                    foregroundColor: Colors.white,
+                                    elevation: 0, // แบนราบไม่มีเงาตามรูป
+                                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    "รีวิว",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -145,26 +182,40 @@ class _NotificationPageState extends State<NotificationPage> {
   Future<void> fetchFinishedTrips() async {
     try {
       final cusId = await Session.getCustomerId();
+
       if (cusId == null) {
-        setState(() => isLoading = false);
+        setState(() {
+          isLoading = false;
+        });
         return;
       }
 
-      final response = await http.get(
-        Uri.parse(ApiEndpoints.getBookingHistory(cusId.toString())),
-        headers: {"Content-Type": "application/json"},
+      final url = ApiEndpoints.getBookingHistory(
+        cusId.toString(),
       );
+
+      debugPrint("REQUEST URL : $url");
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      );
+
+      debugPrint("STATUS CODE : ${response.statusCode}");
+      debugPrint("API RESPONSE : ${response.body}");
 
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
 
-        List rawList = decoded is List ? decoded : decoded['data'] ?? [];
+        List rawList = decoded["data"] ?? [];
 
         final parsed = rawList.map<Map<String, dynamic>>((trip) {
           return {
             "booking_queue_id": trip["booking_queue_id"]?.toString() ?? "",
             "title": "การบริการเสร็จเรียบร้อย",
-            "message": trip["attraction_name"] ?? "",
+            "message": trip["travel_name"] ?? "ไม่มีชื่อสถานที่",
           };
         }).toList();
 
@@ -174,11 +225,16 @@ class _NotificationPageState extends State<NotificationPage> {
           isLoading = false;
         });
       } else {
-        setState(() => isLoading = false);
+        debugPrint("API ERROR Status Code : ${response.statusCode}");
+        setState(() {
+          isLoading = false;
+        });
       }
     } catch (e) {
-      debugPrint("FETCH ERROR: $e");
-      setState(() => isLoading = false);
+      debugPrint("FETCH ERROR : $e");
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
@@ -186,7 +242,7 @@ class _NotificationPageState extends State<NotificationPage> {
     final cusId = await Session.getCustomerId();
     if (cusId == null) return;
 
-    socket = IO.io("https://guidefinder-api.onrender.com:443", {
+    socket = IO.io("https://guidefinder-api.onrender.com", {
       "transports": ["websocket"],
       "autoConnect": false,
     });
@@ -194,19 +250,28 @@ class _NotificationPageState extends State<NotificationPage> {
     socket!.connect();
 
     socket!.onConnect((_) {
+      debugPrint("🟢 Socket Connected Successfully!");
       socket!.emit("join_room", cusId.toString());
     });
 
+    socket!.onConnectError((data) {
+      debugPrint("🔴 Socket Connect Error: $data");
+    });
+
+    socket!.onDisconnect((_) {
+      debugPrint("❌ Socket Disconnected");
+    });
+
     socket!.on("job_finished_notification", (data) {
+      debugPrint("🔔 Received Socket Data: $data");
       if (!mounted) return;
 
       setState(() {
         notifications.insert(0, {
-          "booking_queue_id": data["booking_queue_id"]?.toString(),
+          "booking_queue_id": data["booking_queue_id"]?.toString() ?? "",
           "title": data["title"] ?? "การบริการเสร็จเรียบร้อย",
-          "message": data["message"] ?? "",
+          "message": data["message"] ?? "ไกด์ได้สิ้นสุดการเดินทางแล้ว",
         });
-
         unreadCount++;
       });
     });
@@ -214,9 +279,9 @@ class _NotificationPageState extends State<NotificationPage> {
 
   void _showReviewPopup(dynamic bookingQueueId) {
     if (bookingQueueId == null || bookingQueueId.toString().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("ไม่พบ booking_queue_id")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("ไม่พบ booking_queue_id")),
+      );
       return;
     }
 

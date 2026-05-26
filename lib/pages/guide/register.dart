@@ -13,7 +13,7 @@ class RegisterGuide extends StatefulWidget {
 }
 
 class _RegisterGuideState extends State<RegisterGuide> {
-  File? guides_imageprofile;
+  File? guidesImageprofile;
 
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -28,13 +28,17 @@ class _RegisterGuideState extends State<RegisterGuide> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         elevation: 0,
         backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+
         title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
-          ).createShader(bounds),
+          shaderCallback: (bounds) {
+            return const LinearGradient(
+              colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
+            ).createShader(bounds);
+          },
+
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
@@ -45,254 +49,193 @@ class _RegisterGuideState extends State<RegisterGuide> {
           ),
         ),
       ),
+
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 25),
         child: Column(
           children: [
-            const SizedBox(height: 20),
+            const SizedBox(height: 25),
             const Text(
               'ลงทะเบียน',
-              style: TextStyle(fontSize: 22, color: Color(0xFF757575)),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF5F5F5F),
+              ),
             ),
             const SizedBox(height: 30),
-
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 110,
-                    height: 110,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD9D9D9),
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(40),
-                      child: guides_imageprofile != null
-                          ? Image.file(guides_imageprofile!, fit: BoxFit.cover)
-                          : const Icon(
-                              Icons.person,
-                              size: 80,
-                              color: Colors.white,
-                            ),
-                    ),
+            Stack(
+              children: [
+                Container(
+                  width: 130,
+                  height: 130,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC4C4C4),
+                    borderRadius: BorderRadius.circular(42),
                   ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: InkWell(
-                      onTap: _pickImage,
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Image.asset('assets/images/edit-text.png'),
-                        ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(42),
+                    child: guidesImageprofile != null
+                        ? Image.file(guidesImageprofile!, fit: BoxFit.cover)
+                        : const Icon(
+                            Icons.person,
+                            size: 90,
+                            color: Colors.white,
+                          ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: InkWell(
+                    onTap: _pickImage,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF7FA9E9), // สีฟ้าตามปุ่ม edit ในภาพ
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.edit,
+                        size: 18,
+                        color: Colors.white,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 35),
+
+            // ================= FIELDS =================
+            _buildField("ชื่อจริง นามสกุล", nameController),
+            _buildField(
+              "เบอร์โทรศัพท์",
+              phoneController,
+              type: TextInputType.phone,
+            ),
+            _buildField(
+              "อีเมล",
+              emailController,
+              type: TextInputType.emailAddress,
+            ),
+            _buildField("ช่องทางติดต่อ Facebook", facebookController),
+            _buildField(
+              "ภาษาที่สื่อสารได้ (เลือกภาษาที่สามารถสื่อสารได้)",
+              languageController,
+            ),
+            _buildField("รหัสผ่าน", passwordController, obscure: true),
+            _buildField(
+              "ยืนยันรหัสผ่าน",
+              confirmPasswordController,
+              obscure: true,
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 35),
 
-            // --- ช่องกรอก: ชื่อจริง นามสกุล ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "ชื่อจริง นามสกุล",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
+            // ================= BUTTON =================
             SizedBox(
-              height: 40,
-              child: TextField(
-                controller: nameController,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: เบอร์โทรศัพท์ ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "เบอร์โทรศัพท์",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: อีเมล ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "อีเมล",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: Facebook ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "Facebook",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: facebookController,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: ภาษา ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "ภาษา",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: languageController,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: รหัสผ่าน ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "รหัสผ่าน",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: _inputDecoration(),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // --- ช่องกรอก: ยืนยันรหัสผ่าน ---
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                "ยืนยันรหัสผ่าน",
-                style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                controller: confirmPasswordController,
-                obscureText: true,
-                decoration: _inputDecoration(),
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            SizedBox(
-              width: 180,
-              height: 48,
+              width: 170,
+              height: 46,
               child: ElevatedButton(
                 onPressed: _validateAndNext,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8BB8F1),
+                  backgroundColor: const Color(
+                    0xFF7FA9E9,
+                  ), // ปรับโค้ดสีฟ้าให้ตรงกับรูปภาพ
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: const Text(
-                  'ถัดไป',
-                  style: TextStyle(color: Colors.white),
+                  "ถัดไป",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
-
-            const SizedBox(height: 40),
+            const SizedBox(height: 50),
           ],
         ),
       ),
     );
   }
 
-
-  InputDecoration _inputDecoration() {
-    return InputDecoration(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      fillColor: Colors.white,
-      filled: true,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFFE0E0E0), width: 1.5),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: Color(0xFFBDBDBD), width: 1.5),
-      ),
+  // ================= REUSABLE TEXT FIELD =================
+  Widget _buildField(
+    String label,
+    TextEditingController controller, {
+    TextInputType type = TextInputType.text,
+    bool obscure = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            label,
+            style: const TextStyle(color: Color(0xFF8A8A8A), fontSize: 13),
+          ),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 46,
+          child: TextField(
+            controller: controller,
+            keyboardType: type,
+            obscureText: obscure,
+            cursorColor: const Color(0xFF7FA9E9),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: const Color(
+                0xFFFBFBFB,
+              ), // พื้นหลังเทาอมขาวจางๆ แบบในภาพ
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 15,
+                vertical: 10,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: Color(0xFFDBDBDB),
+                  width: 1,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: Color(0xFF7FA9E9),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18), // ระยะห่างระหว่างฟอร์มแต่ละช่อง
+      ],
     );
   }
 
-  void _pickImage() async {
+  // ================= IMAGE PICK =================
+  Future<void> _pickImage() async {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery);
 
     if (file != null) {
       setState(() {
-        guides_imageprofile = File(file.path);
+        guidesImageprofile = File(file.path);
       });
     }
   }
 
-  void _showError(String msg) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.black));
-  }
-
+  // ================= VALIDATE =================
   void _validateAndNext() {
     if (nameController.text.isEmpty ||
         phoneController.text.isEmpty ||
@@ -301,7 +244,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
         languageController.text.isEmpty ||
         passwordController.text.isEmpty ||
         confirmPasswordController.text.isEmpty ||
-        guides_imageprofile == null) {
+        guidesImageprofile == null) {
       _showError("กรุณากรอกข้อมูลให้ครบ");
       return;
     }
@@ -318,13 +261,20 @@ class _RegisterGuideState extends State<RegisterGuide> {
       ..guides_password = passwordController.text
       ..guides_language = languageController.text
       ..guides_facebook = facebookController.text
-      ..file_guides_imageprofile = guides_imageprofile
+      ..file_guides_imageprofile = guidesImageprofile
       ..guides_status = 0;
 
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => RegisterGuide2(registrationData: data)),
     );
+  }
+
+  // ================= ERROR =================
+  void _showError(String msg) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.black));
   }
 
   @override

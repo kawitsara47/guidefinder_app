@@ -4,6 +4,14 @@ class ApiEndpoints {
   // --- หมวดหมู่ Auth ---
   static const String login = "$_baseUrl/auth/login";
 
+  // --- หมวดหมู่ Admin ---
+  static const String getAllAdmins = "$_baseUrl/admin/admin";
+  static const String createAdmin = "$_baseUrl/admin";
+  static const String updateMyAdminProfile = "$_baseUrl/admin/admin/profile/me";
+  static String getAdminById(int id) => "$_baseUrl/admin/admin/$id";
+  static String updateAdmin(int id) => "$_baseUrl/admin/admin/$id";
+  static String deleteAdmin(int id) => "$_baseUrl/admin/admin/$id";
+
   // --- หมวดหมู่ Customer (/customer) ---
   static const String getAllCustomers = "$_baseUrl/customer/customers";
   static const String registerCustomer = "$_baseUrl/customer/register";
@@ -12,8 +20,8 @@ class ApiEndpoints {
   static String deleteCustomer(int id) => "$_baseUrl/customer/account/delete/$id";
   static const String logout = "$_baseUrl/customer/logout";
   static String addFavoritePlace = "$_baseUrl/customer/favorite/add";
-  static String getFavoritePlaces(int cusId) =>"$_baseUrl/customer/favorite/$cusId";
-  static String deleteFavoritePlace(int favoriteId) =>"$_baseUrl/customer/favorite/delete/$favoriteId";
+  static String getFavoritePlaces(int cusId) => "$_baseUrl/customer/favorite/$cusId";
+  static String deleteFavoritePlace(int favoriteId) => "$_baseUrl/customer/favorite/delete/$favoriteId";
   static String saveReview() => "$_baseUrl/customer/reviews";
 
   // --- หมวดหมู่ Guide (/guide) ---
@@ -26,7 +34,8 @@ class ApiEndpoints {
   static String getGuideById(int id) => "$_baseUrl/guide/profile/$id";
   static String updateGuideProfile(int id) => "$_baseUrl/guide/profile/$id";
   static String deleteGuideProfile(int id) => "$_baseUrl/guide/profile/$id";
-  static String guidesByProvince(String province) => "$_baseUrl/guide/province/$province";
+  static String guidesByProvince(String province) =>
+      "$_baseUrl/guide/province/$province";
   static String reviewsGuide(String gid) => "$_baseUrl/reviews/guide/$gid";
 
   // --- หมวดหมู่ Location (/location) ---
@@ -41,16 +50,15 @@ class ApiEndpoints {
 
   // --- หมวดหมู่ Booking (/booking) ---
   static const String booking = "$_baseUrl/booking/booking";
- // static String getGuideBookings(String gid) => "$_baseUrl/booking/booking/$gid";
+  // static String getGuideBookings(String gid) => "$_baseUrl/booking/booking/$gid";
   static String getCustomerBookings(String cid) => "$_baseUrl/booking/booking/customer/$cid";
-  static String getUnavailableDates(int gid) => "$_baseUrl/booking/booking/unavailable/$gid";
+  static String getUnavailableDates(int gid) =>  "$_baseUrl/booking/booking/unavailable/$gid";
   static String cancelBooking(String bid) => "$_baseUrl/booking/booking/cancel/$bid";
   static String bookingDetail(String bookingId) => "$_baseUrl/booking/booking/detail/$bookingId";
   static String getGuideBookingDetail(String bookingId) => "$_baseUrl/booking/booking/guide/detail/$bookingId";
   static String acceptBooking(String bookingId) => "$_baseUrl/booking/booking/accept/$bookingId";
-  static String finishBooking(String bookingId) =>  "$_baseUrl/booking/booking/finish/$bookingId";
-  static String getGuideBookings(String gid,) => "$_baseUrl/booking/booking/guide/$gid";
-  static String getBookingHistory(String uid) => "$_baseUrl/booking/booking/history/$uid";
+  static String finishBooking(String bookingId) => "$_baseUrl/booking/booking/finish/$bookingId";
+  static String getGuideBookings(String gid) => "$_baseUrl/booking/booking/guide/$gid";
+  static String getBookingHistory(String id) => "$_baseUrl/booking/history/customer/$id";
   static String reviewsLocation(String travelId) => "$_baseUrl/reviews/location/$travelId";
-
 }

@@ -31,9 +31,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
     try {
       final url = ApiEndpoints.bookingDetail(widget.bookingId);
 
-      final response = await http.get(
-        Uri.parse(url),
-      );
+      final response = await http.get(Uri.parse(url));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -62,33 +60,22 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
     final Color greyDetail = Colors.grey.shade500;
 
     final int bookingStatus =
-        int.tryParse(
-          bookingData?['booking_status']
-                  ?.toString() ??
-              '0',
-        ) ??
-        0;
+        int.tryParse(bookingData?['booking_status']?.toString() ?? '0') ?? 0;
 
-    final bool canShowGuideContact =
-        bookingStatus == 1 ||
-        bookingStatus == 3;
-
+    final bool canShowGuideContact = [1, 3, 4].contains(bookingStatus);
     return Scaffold(
       backgroundColor: Colors.white,
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
-        automaticallyImplyLeading: false, // ป้องกันไม่ให้ Flutter ใส่ปุ่มย้อนกลับให้อัตโนมัติ
+        automaticallyImplyLeading:
+            false, // ป้องกันไม่ให้ Flutter ใส่ปุ่มย้อนกลับให้อัตโนมัติ
 
         title: ShaderMask(
           shaderCallback: (bounds) {
             return const LinearGradient(
-              colors: [
-                Color(0xFF6A1B9A),
-                Color(0xFF1976D2),
-                Color(0xFF00BCD4),
-              ],
+              colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds);
           },
 
@@ -104,318 +91,210 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
       ),
 
       body: isLoading
-          ? const Center(
-              child:
-                  CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : bookingData == null
-              ? const Center(
-                  child: Text(
-                    "ไม่พบข้อมูล",
-                  ),
-                )
-              : SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 20,
+          ? const Center(child: Text("ไม่พบข้อมูล"))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+
+                children: [
+                  Center(
+                    child: Text(
+                      'รายละเอียดการจอง',
+
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+
+                        color: greyTitle,
+                      ),
+                    ),
                   ),
 
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                  const SizedBox(height: 14),
+
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+
+                      decoration: BoxDecoration(
+                        color: bookingStatus == 1
+                            ? Colors.green.shade50
+                            : bookingStatus == 2
+                            ? Colors.red.shade50
+                            : bookingStatus == 3
+                            ? Colors.blue.shade50
+                            : Colors.orange.shade50,
+
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+
+                      child: Text(
+                        bookingStatusText(bookingStatus),
+
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+
+                          color: bookingStatus == 1
+                              ? Colors.green
+                              : bookingStatus == 2
+                              ? Colors.red
+                              : bookingStatus == 3
+                              ? Colors.blue
+                              : Colors.orange,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  const Text(
+                    'การจองของคุณ',
+
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+
+                      color: Color(0xFF1976D2),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  _row(
+                    "วันที่",
+
+                    "${formatDate(bookingData!['booking_start_date'])} - "
+                        "${formatDate(bookingData!['booking_end_date'])}",
+                  ),
+
+                  _row(
+                    "สถานที่",
+
+                    bookingData!['travel_name']?.toString() ?? '-',
+                  ),
+
+                  _row(
+                    "จังหวัด",
+
+                    bookingData!['location_province']?.toString() ?? '-',
+                  ),
+
+                  _row(
+                    "จำนวนคน",
+
+                    "${bookingData!['booking_cus_amount'] ?? '-'}",
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const Divider(),
+
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'รายละเอียดราคา',
+
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+
+                      color: Color(0xFF1976D2),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                     children: [
-                      Center(
-                        child: Text(
-                          'รายละเอียดการจอง',
+                      Text('ราคารวม(บาท)', style: TextStyle(color: greyDetail)),
 
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight:
-                                FontWeight.w600,
+                      Text(
+                        "${bookingData!['booking_total_price'] ?? '0'}",
 
-                            color: greyTitle,
-                          ),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 14,
-                      ),
-
-                      Center(
-                        child: Container(
-                          padding:
-                              const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-
-                          decoration:
-                              BoxDecoration(
-                            color:
-                                bookingStatus == 1
-                                    ? Colors
-                                        .green
-                                        .shade50
-                                    : bookingStatus ==
-                                            2
-                                        ? Colors
-                                            .red
-                                            .shade50
-                                        : bookingStatus ==
-                                                3
-                                            ? Colors
-                                                .blue
-                                                .shade50
-                                            : Colors
-                                                .orange
-                                                .shade50,
-
-                            borderRadius:
-                                BorderRadius.circular(
-                              20,
-                            ),
-                          ),
-
-                          child: Text(
-                            getStatusText(
-                              bookingStatus,
-                            ),
-
-                            style: TextStyle(
-                              fontWeight:
-                                  FontWeight.w600,
-
-                              color:
-                                  bookingStatus == 1
-                                      ? Colors
-                                          .green
-                                      : bookingStatus ==
-                                              2
-                                          ? Colors
-                                              .red
-                                          : bookingStatus ==
-                                                  3
-                                              ? Colors
-                                                  .blue
-                                              : Colors
-                                                  .orange,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 30,
-                      ),
-
-                      const Text(
-                        'การจองของคุณ',
-
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight:
-                              FontWeight.bold,
-
-                          color:
-                              Color(0xFF1976D2),
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 12,
-                      ),
-
-                      _row(
-                        "วันที่",
-
-                        "${formatDate(bookingData!['booking_start_date'])} - "
-                        "${formatDate(bookingData!['booking_end_date'])}",
-                      ),
-
-                      _row(
-                        "สถานที่",
-
-                        bookingData!['travel_name']
-                                ?.toString() ??
-                            '-',
-                      ),
-
-                      _row(
-                        "จังหวัด",
-
-                        bookingData![
-                                    'location_province']
-                                ?.toString() ??
-                            '-',
-                      ),
-
-                      _row(
-                        "จำนวนคน",
-
-                        "${bookingData!['booking_cus_amount'] ?? '-'}",
-                      ),
-
-                      const SizedBox(
-                        height: 20,
-                      ),
-
-                      const Divider(),
-
-                      const SizedBox(
-                        height: 20,
-                      ),
-
-                      const Text(
-                        'รายละเอียดราคา',
-
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight:
-                              FontWeight.bold,
-
-                          color:
-                              Color(0xFF1976D2),
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 12,
-                      ),
-
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment
-                                .spaceBetween,
-
-                        children: [
-                          Text(
-                            'ราคารวม(บาท)',
-
-                            style: TextStyle(
-                              color:
-                                  greyDetail,
-                            ),
-                          ),
-
-                          Text(
-                            "${bookingData!['booking_total_price'] ?? '0'}",
-
-                            style:
-                                const TextStyle(
-                              fontSize: 18,
-                              fontWeight:
-                                  FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(
-                        height: 20,
-                      ),
-
-                      const Divider(),
-
-                      const SizedBox(
-                        height: 20,
-                      ),
-
-                      if (canShowGuideContact) ...[
-                        const Text(
-                          'ช่องทางติดต่อ',
-
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight:
-                                FontWeight.bold,
-
-                            color:
-                                Color(0xFF1976D2),
-                          ),
-                        ),
-
-                        const SizedBox(
-                          height: 12,
-                        ),
-
-                        _contact(
-                          "คุณ ${bookingData!['guides_name'] ?? '-'}",
-                        ),
-
-                        _contact(
-                          "ภาษาสื่อสาร : ${bookingData!['guides_language'] ?? '-'}",
-                        ),
-
-                        _contact(
-                          bookingData!['guides_email']
-                                  ?.toString() ??
-                              '-',
-                        ),
-
-                        _contact(
-                          "Facebook : ${bookingData!['guides_facebook'] ?? '-'}",
-                        ),
-
-                        _contact(
-                          bookingData!['guides_phonenumber']
-                                  ?.toString() ??
-                              '-',
-                        ),
-                      ] else ...[
-                        Container(
-                          width:
-                              double.infinity,
-
-                          padding:
-                              const EdgeInsets.all(
-                            16,
-                          ),
-
-                          decoration:
-                              BoxDecoration(
-                            color: const Color(
-                              0xFFF5F5F5,
-                            ),
-
-                            borderRadius:
-                                BorderRadius.circular(
-                              12,
-                            ),
-                          ),
-
-                          child: const Text(
-                            "รอไกด์ยืนยันรับงานก่อน จึงจะแสดงข้อมูลติดต่อ",
-
-                            textAlign:
-                                TextAlign.center,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                ),
+
+                  const SizedBox(height: 20),
+
+                  const Divider(),
+
+                  const SizedBox(height: 20),
+
+                  if (canShowGuideContact) ...[
+                    const Text(
+                      'ช่องทางติดต่อ',
+
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+
+                        color: Color(0xFF1976D2),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    _contact("คุณ ${bookingData!['guides_name'] ?? '-'}"),
+
+                    _contact(
+                      "ภาษาสื่อสาร : ${bookingData!['guides_language'] ?? '-'}",
+                    ),
+
+                    _contact(bookingData!['guides_email']?.toString() ?? '-'),
+
+                    _contact(
+                      "Facebook : ${bookingData!['guides_facebook'] ?? '-'}",
+                    ),
+
+                    _contact(
+                      bookingData!['guides_phonenumber']?.toString() ?? '-',
+                    ),
+                  ] else ...[
+                    Container(
+                      width: double.infinity,
+
+                      padding: const EdgeInsets.all(16),
+
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F5F5),
+
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+
+                      child: const Text(
+                        "รอไกด์ยืนยันรับงานก่อน จึงจะแสดงข้อมูลติดต่อ",
+
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
     );
   }
 
-  // --- ย้ายฟังก์ชันและ Widget ย่อยทั้งหมดมาไว้ล่างสุดของคลาส ---
-
-  Widget _row(
-    String label,
-    String value,
-  ) {
+  Widget _row(String label, String value) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
 
       child: Row(
-        mainAxisAlignment:
-            MainAxisAlignment
-                .spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
         children: [
           Text(label),
@@ -424,13 +303,9 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
             child: Text(
               value,
 
-              textAlign:
-                  TextAlign.right,
+              textAlign: TextAlign.right,
 
-              style:
-                  const TextStyle(
-                color: greyText,
-              ),
+              style: const TextStyle(color: greyText),
             ),
           ),
         ],
@@ -440,10 +315,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
 
   Widget _contact(String text) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 7),
 
       child: Text(text),
     );
@@ -465,19 +337,25 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
     }
   }
 
-  String getStatusText(int status) {
+  String bookingStatusText(int status) {
     switch (status) {
+      case 0:
+        return "รอการยืนยันจากไกด์";
+
       case 1:
         return "รับงานแล้ว";
 
       case 2:
-        return "ยกเลิกการจอง";
+        return "ยกเลิก";
 
       case 3:
-        return "เสร็จสิ้น";
+        return "เริ่มทริป";
+
+      case 4:
+        return "จบงานแล้ว";
 
       default:
-        return "รอไกด์รับงาน";
+        return "-";
     }
   }
 }

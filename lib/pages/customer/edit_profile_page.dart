@@ -491,57 +491,150 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  void confirmDeleteAccount() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("ยืนยันการลบบัญชี"),
-          content: const Text(
-            "คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีนี้? การกระทำนี้ไม่สามารถย้อนคืนได้",
+  Future<void> confirmDeleteAccount() async {
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) {
+      return Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("ยกเลิก", style: TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                deleteAccount();
-              },
-              child: const Text("ลบเลย", style: TextStyle(color: Colors.red)),
-            ),
-          ],
-        );
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              const Text(
+                "การลบนี้ไม่สามารถย้อนกลับได้",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.black54,
+                ),
+              ),
+
+              const SizedBox(height: 32),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext, false);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                          color: Color(0xFFE26A45),
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        "ยกเลิก",
+                        style: TextStyle(
+                          color: Color(0xFFE26A45),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(width: 16),
+
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext, true);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF7AA7EC),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        "ตกลง",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  if (confirm != true) return;
+
+  try {
+    final url = ApiEndpoints.deleteCustomer(widget.userId);
+
+    print("DELETE URL : $url");
+
+    final res = await http.delete(
+      Uri.parse(url),
+      headers: {
+        "Content-Type": "application/json",
       },
     );
-  }
 
-  Future<void> deleteAccount() async {
-    setState(() => loading = true);
+    print("STATUS : ${res.statusCode}");
+    print("BODY : ${res.body}");
 
-    try {
-      final res = await http.delete(
-        Uri.parse(ApiEndpoints.deleteCustomer(widget.userId)),
-        headers: {"Content-Type": "application/json"},
+    if (res.statusCode == 200) {
+      await logout();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const Login(),
+        ),
+        (route) => false,
       );
+    } else {
+      String errorMessage = "ไม่สามารถลบบัญชีได้";
 
-      if (res.statusCode == 200) {
-        showMessage("ลบบัญชีสำเร็จแล้ว");
+      try {
+        final data = jsonDecode(res.body);
 
-        logout();
-      } else {
-        setState(() => loading = false);
+        if (data["message"] != null) {
+          errorMessage = data["message"];
+        }
+      } catch (_) {}
 
-        showMessage("ไม่สามารถลบบัญชีได้");
-      }
-    } catch (e) {
-      setState(() => loading = false);
-
-      showMessage("เกิดข้อผิดพลาด: $e");
+      showMessage(errorMessage);
     }
+  } catch (e) {
+    print("DELETE ERROR : $e");
+
+    showMessage("เกิดข้อผิดพลาด: $e");
   }
+}
 
   Future<void> pickImage() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);

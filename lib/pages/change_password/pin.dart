@@ -1,8 +1,16 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:guide_finder_application/pages/register/homepage.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart';
+import 'package:guide_finder_application/pages/change_password/newpassword.dart';
+import 'package:http/http.dart' as http;
 
 class Pin extends StatefulWidget {
-  const Pin({super.key});
+  final String email;
+
+  const Pin({
+    super.key,
+    required this.email,
+  });
 
   @override
   State<Pin> createState() => _PinState();
@@ -10,112 +18,200 @@ class Pin extends StatefulWidget {
 
 class _PinState extends State<Pin> {
   final TextEditingController pinController = TextEditingController();
+  bool isLoading = false;
+
+  @override
+  void dispose() {
+    pinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> verifyPin() async {
+    FocusScope.of(context).unfocus();
+
+    final pin = pinController.text.trim();
+
+    if (pin.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("กรุณากรอก PIN")),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.verifypinPassword),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": widget.email,
+          "pin": pin,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => Newpassword(
+              email: widget.email, resetId: data["reset_id"],
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data["message"] ?? "PIN ไม่ถูกต้อง"),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้"),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-              color: const Color(0xfffafafa),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 30,
+      backgroundColor: const Color(0xFFF9FAFC),
+      body: Stack(
+        children: [
+          // ส่วนหัวด้านบน (ลบปุ่มย้อนกลับออกแล้ว เหลือเพียงพื้นที่เปล่าสำหรับดันดีไซน์)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: screenHeight * 0.25,
+            child: Container(
+              color: const Color(0xFFFAFAFA),
+            ),
+          ),
+          
+          // แผ่นฟอร์มสีขาวโค้งมน
+          Positioned(
+            top: screenHeight * 0.22,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(40),
+                  topRight: Radius.circular(40),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                    offset: Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 40),
                 child: Column(
-                  mainAxisSize:
-                      MainAxisSize.min, 
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // หัวข้อใหญ่
                     const Text(
                       'Pin ความปลอดภัย',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF3629B7),
+                        color: Color(0xFF3B2FA9),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
+                    // คำอธิบายย่อย 1
                     const Text(
                       'ยืนยันหมายเลขของคุณ',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1B4332),
+                        color: Color(0xFF1E3A34),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 40),
+                    // คำอธิบายย่อย 2
                     const Text(
                       'ป้อน PIN ของคุณที่นี่เพื่อเข้าสู่ระบบ',
                       style: TextStyle(
-                        color: Color(0xff616161),
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF2C3E50),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: screenWidth,
-                      height: 40,
-                      child: TextField(
-                        controller: pinController,
-                        obscureText: true,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: const BorderSide(
-                              color: Color(0xff343434),
-                              width: 1,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: const BorderSide(
-                              color: Color(0xffcfd8dc),
-                              width: 1,
-                            ),
-                          ),
+                    const SizedBox(height: 12),
+                    
+                    // ช่องกรอกรหัส PIN
+                    TextField(
+                      controller: pinController,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => verifyPin(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 18, letterSpacing: 4),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: const BorderSide(color: Colors.black12, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: const BorderSide(color: Color(0xFF7FA9ED), width: 2),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 40),
+                    
+                    // ปุ่มยืนยัน
                     Center(
                       child: SizedBox(
-                        width: 150,
-                        height: 40,
+                        width: double.infinity,
+                        height: 52,
                         child: ElevatedButton(
-                          onPressed: () {
-                            // TODO: เพิ่มการตรวจสอบ PIN
-                          },
+                          onPressed: isLoading ? null : verifyPin,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xff91B5F2),
+                            backgroundColor: const Color(0xFF7FA9ED),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                           ),
-                          child: const Text(
-                            'ยืนยัน',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : const Text(
+                                  "ยืนยัน",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -124,7 +220,7 @@ class _PinState extends State<Pin> {
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

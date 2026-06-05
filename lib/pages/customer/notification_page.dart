@@ -39,13 +39,13 @@ class _NotificationPageState extends State<NotificationPage> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA), // สีพื้นหลังเทาอ่อนตามรูปภาพ
+      backgroundColor: const Color(0xFFF8F9FA), 
 
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
-        centerTitle: false, // ปรับให้ชิดซ้ายตามรูปภาพ
+        centerTitle: false, 
         title: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
@@ -65,7 +65,6 @@ class _NotificationPageState extends State<NotificationPage> {
         children: [
           const SizedBox(height: 30),
 
-          // หัวข้อ "แจ้งเตือน" บริเวณตรงกลาง
           Center(
             child: Text(
               "แจ้งเตือน",
@@ -91,6 +90,10 @@ class _NotificationPageState extends State<NotificationPage> {
                       itemBuilder: (context, index) {
                         final item = notifications[index];
 
+                        // ดึงค่าสถานะการรีวิว
+                        final reviewedPlace = item["reviewed_place"] ?? 0;
+                        final reviewedGuide = item["reviewed_guide"] ?? 0;
+
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                           child: Container(
@@ -109,9 +112,8 @@ class _NotificationPageState extends State<NotificationPage> {
                               ],
                             ),
                             child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start, // ให้ปุ่มและข้อความชิดบน
+                              crossAxisAlignment: CrossAxisAlignment.start, 
                               children: [
-                                // ฝั่งข้อความแจ้งเตือน (ซ้าย)
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,28 +141,41 @@ class _NotificationPageState extends State<NotificationPage> {
 
                                 const SizedBox(width: 10),
 
-                                // ปุ่มรีวิวสีฟ้าตามภาพ (ขวา)
-                                ElevatedButton(
-                                  onPressed: () {
-                                    _showReviewPopup(item['booking_queue_id']);
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF7FB0EC), // สีฟ้าตามรูปภาพ
-                                    foregroundColor: Colors.white,
-                                    elevation: 0, // แบนราบไม่มีเงาตามรูป
-                                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                // เช็คเงื่อนไขแสดงปุ่ม หรือ แสดงข้อความรีวิวแล้ว
+                                if (!(reviewedPlace == 1 && reviewedGuide == 1))
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      _showReviewPopup(item['booking_queue_id']);
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF7FB0EC), 
+                                      foregroundColor: Colors.white,
+                                      elevation: 0, 
+                                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      "รีวิว",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    child: Text(
+                                      "รีวิวแล้ว",
+                                      style: TextStyle(
+                                        color: Colors.green,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
                                     ),
                                   ),
-                                  child: const Text(
-                                    "รีวิว",
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -216,6 +231,8 @@ class _NotificationPageState extends State<NotificationPage> {
             "booking_queue_id": trip["booking_queue_id"]?.toString() ?? "",
             "title": "การบริการเสร็จเรียบร้อย",
             "message": trip["travel_name"] ?? "ไม่มีชื่อสถานที่",
+            "reviewed_place": trip["reviewed_place"] ?? 0,
+            "reviewed_guide": trip["reviewed_guide"] ?? 0,
           };
         }).toList();
 
@@ -271,6 +288,8 @@ class _NotificationPageState extends State<NotificationPage> {
           "booking_queue_id": data["booking_queue_id"]?.toString() ?? "",
           "title": data["title"] ?? "การบริการเสร็จเรียบร้อย",
           "message": data["message"] ?? "ไกด์ได้สิ้นสุดการเดินทางแล้ว",
+          "reviewed_place": data["reviewed_place"] ?? 0, // รองรับกรณี Real-time payload มีฟิลด์นี้มาด้วย
+          "reviewed_guide": data["reviewed_guide"] ?? 0,
         });
         unreadCount++;
       });
@@ -285,9 +304,31 @@ class _NotificationPageState extends State<NotificationPage> {
       return;
     }
 
+    final idString = bookingQueueId.toString();
+
     showDialog(
       context: context,
-      builder: (_) => PopupReview(bookingQueueId: bookingQueueId),
+      builder: (_) => PopupReview(
+        bookingQueueId: idString,
+        onReviewSuccess: () {
+          // แทนที่จะลบการ์ดทิ้งทันที เราเปลี่ยนมารีเฟรชสถานะใหม่ให้เป็น "รีวิวแล้ว" บนหน้าจอแทนได้ครับ
+          _updateNotificationStatus(idString);
+        },
+      ),
     );
+  }
+
+  // ปรับปรุงฟังก์ชัน: เปลี่ยนจากลบการ์ดทิ้ง เป็นการเปลี่ยนสถานะเป็นรีวิวแล้วบน UI ทันที
+  void _updateNotificationStatus(String bookingQueueId) {
+    setState(() {
+      final index = notifications.indexWhere((item) => item['booking_queue_id'].toString() == bookingQueueId);
+      if (index != -1) {
+        notifications[index]['reviewed_place'] = 1;
+        notifications[index]['reviewed_guide'] = 1;
+      }
+      if (unreadCount > 0) {
+        unreadCount--;
+      }
+    });
   }
 }

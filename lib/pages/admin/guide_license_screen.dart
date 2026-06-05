@@ -352,48 +352,108 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
   }
 
   // ✅ approve
-  Future<void> approveGuide() async {
-    setState(() => isLoading = true);
+Future<void> approveGuide() async {
+  setState(() => isLoading = true);
 
-    try {
-      await http.post(
-        Uri.parse(
-          ApiEndpoints.approveGuide(
-            widget.guideId.toString(),
+  try {
+    final response = await http.post(
+      Uri.parse(
+        ApiEndpoints.approveGuide(
+          widget.guideId.toString(),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (response.statusCode == 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "อนุมัติไกด์สำเร็จ และส่งอีเมลแจ้งเตือนแล้ว",
           ),
         ),
       );
 
-      if (!mounted) return;
+      await Future.delayed(
+        const Duration(milliseconds: 800),
+      );
 
       Navigator.pop(context, true);
-    } catch (e) {
-      debugPrint("approve error: $e");
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("ไม่สามารถอนุมัติไกด์ได้"),
+        ),
+      );
     }
+  } catch (e) {
+    debugPrint("approve error: $e");
 
-    setState(() => isLoading = false);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("เกิดข้อผิดพลาด: $e"),
+      ),
+    );
   }
 
-  // ❌ reject
-  Future<void> rejectGuide() async {
-    setState(() => isLoading = true);
+  if (mounted) {
+    setState(() => isLoading = false);
+  }
+}
 
-    try {
-      final uri = Uri.parse(
+// ❌ reject
+Future<void> rejectGuide() async {
+  setState(() => isLoading = true);
+
+  try {
+    final response = await http.put(
+      Uri.parse(
         ApiEndpoints.rejectGuide(
           widget.guideId.toString(),
         ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (response.statusCode == 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "ปฏิเสธไกด์และส่งอีเมลแจ้งเตือนแล้ว",
+          ),
+        ),
       );
 
-      await http.put(uri);
-
-      if (!mounted) return;
+      await Future.delayed(
+        const Duration(milliseconds: 800),
+      );
 
       Navigator.pop(context, true);
-    } catch (e) {
-      debugPrint("reject error: $e");
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("ไม่สามารถปฏิเสธไกด์ได้"),
+        ),
+      );
     }
+  } catch (e) {
+    debugPrint("reject error: $e");
 
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("เกิดข้อผิดพลาด: $e"),
+      ),
+    );
+  }
+
+  if (mounted) {
     setState(() => isLoading = false);
   }
+}
 }

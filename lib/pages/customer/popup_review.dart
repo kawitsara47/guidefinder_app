@@ -7,8 +7,13 @@ import 'package:http/http.dart' as http;
 
 class PopupReview extends StatefulWidget {
   final dynamic bookingQueueId;
+  final VoidCallback onReviewSuccess; // ฟังก์ชัน Callback รับมาจากหน้าแจ้งเตือน
 
-  const PopupReview({super.key, required this.bookingQueueId});
+  const PopupReview({
+    super.key, 
+    required this.bookingQueueId, 
+    required this.onReviewSuccess,
+  });
 
   @override
   State<PopupReview> createState() => _PopupReviewState();
@@ -239,9 +244,9 @@ class _PopupReviewState extends State<PopupReview> {
     );
   }
 
-  /// LOGIC & FUNCTIONS
+  /// LOGIC & FUNCTIONS ประสานงานส่งข้อมูลแยก 2 Endpoints
   Future<void> _submitReviewData() async {
-    print("submit button clicked");
+    print("submit button clicked (Split Endpoints)");
 
     final int? bookingId = int.tryParse(widget.bookingQueueId.toString());
 
@@ -275,48 +280,82 @@ class _PopupReviewState extends State<PopupReview> {
     });
 
     try {
-      final String apiUrl = ApiEndpoints.saveReview();
-      print("API URL : $apiUrl");
-      print("Booking ID : $bookingId");
+      final headers = {'Content-Type': 'application/json; charset=UTF-8'};
 
-      final Uri url = Uri.parse(apiUrl);
+      // 1. ส่งข้อมูลไปที่ /review/place
+      final Uri placeUrl = Uri.parse(ApiEndpoints.reviewPlace());
+      final placeBody = jsonEncode({
+        'booking_queue_id': bookingId,
+        'place_star': placeStars,
+        'place_comment': placeComment, 
+      });
 
-      final response = await http
-          .post(
-            url,
-            headers: {'Content-Type': 'application/json; charset=UTF-8'},
-            body: jsonEncode({
-              'booking_queue_id': bookingId,
-              'attraction_rating': placeStars,
-              'attraction_comment': placeComment.isEmpty ? null : placeComment,
-              'guide_rating': guideStars,
-              'guide_comment': guideComment.isEmpty ? null : guideComment,
-            }),
-          )
-          .timeout(const Duration(seconds: 10));
+      // 2. ส่งข้อมูลไปที่ /review/guide
+      final Uri guideUrl = Uri.parse(ApiEndpoints.reviewGuide());
+      final guideBody = jsonEncode({
+        'booking_queue_id': bookingId,
+        'guide_star': guideStars,
+        'guide_comment': guideComment,
+      });
 
-      print("statusCode : ${response.statusCode}");
-      print("response : ${response.body}");
+      print("Sending to Place API: $placeUrl");
+      print("Sending to Guide API: $guideUrl");
 
-      final dynamic resData = jsonDecode(response.body);
+      final List<http.Response> responses = await Future.wait([
+        http.post(placeUrl, headers: headers, body: placeBody),
+        http.post(guideUrl, headers: headers, body: guideBody),
+      ]).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
+      final http.Response placeResponse = responses[0];
+      final http.Response guideResponse = responses[1];
+
+      print("====== SERVER RESPONSE DEBUG ======");
+      print("Place API Status: ${placeResponse.statusCode} | Body: ${placeResponse.body}");
+      print("Guide API Status: ${guideResponse.statusCode} | Body: ${guideResponse.body}");
+      print("===================================");
+
+      dynamic placeData;
+      dynamic guideData;
+      try { placeData = jsonDecode(placeResponse.body); } catch (_) {}
+      try { guideData = jsonDecode(guideResponse.body); } catch (_) {}
+
+      bool isPlaceSuccess = (placeResponse.statusCode == 200 || placeResponse.statusCode == 201) &&
+                            (placeData != null && placeData['success'] == true);
+                            
+      bool isGuideSuccess = (guideResponse.statusCode == 200 || guideResponse.statusCode == 201) &&
+                            (guideData != null && guideData['success'] == true);
+
+      if (isPlaceSuccess && isGuideSuccess) {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(resData['message'] ?? 'บันทึกรีวิวเรียบร้อย'),
+          const SnackBar(
+            content: Text('บันทึกรีวิวเรียบร้อยแล้ว'),
             backgroundColor: Colors.green,
           ),
         );
 
-        Navigator.pop(context, true);
+        // 🟢 เรียกฟังก์ชันส่งสัญญาณกลับไปลบการ์ดบนหน้าจอหลักทันที
+        widget.onReviewSuccess();
+
+        // ปิดหน้าต่าง Popup Review หลังจากลบรายการเสร็จ
+        Navigator.pop(context);
       } else {
-        throw Exception(resData['message'] ?? 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+        String errorMsg = "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
+        
+        if (!isPlaceSuccess && placeData != null && placeData['message'] != null) {
+          errorMsg = "รีวิวสถานที่: ${placeData['message']}";
+        } else if (!isGuideSuccess && guideData != null && guideData['message'] != null) {
+          errorMsg = "รีวิวไกด์: ${guideData['message']}";
+        } else {
+          errorMsg = "เซิร์ฟเวอร์ปฏิเสธการทำงาน (สเตตัส Place: ${placeResponse.statusCode}, Guide: ${guideResponse.statusCode})";
+        }
+        
+        throw Exception(errorMsg);
       }
+
     } on TimeoutException {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('เชื่อมต่อเซิร์ฟเวอร์ช้าเกินไป'),
@@ -325,12 +364,10 @@ class _PopupReviewState extends State<PopupReview> {
       );
     } catch (e) {
       print("ERROR : $e");
-
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('เกิดข้อผิดพลาด : $e'),
+          content: Text('$e'.replaceAll('Exception: ', '')),
           backgroundColor: Colors.red,
         ),
       );

@@ -8,6 +8,7 @@ class GuideDetailPage extends StatefulWidget {
   final int guideId;
   final int locationId;
   final String locationName;
+  
 
   const GuideDetailPage({
     super.key,
@@ -57,7 +58,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
+     appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,

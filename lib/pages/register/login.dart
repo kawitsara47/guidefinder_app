@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:guide_finder_application/Modeldata/session.dart';
+import 'package:guide_finder_application/pages/change_password/forgot_your_password.dart';
+import 'package:guide_finder_application/pages/super_admin/superadmin_manage_admin_screen.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:guide_finder_application/config/apiendpoint.dart';
-import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
 import 'package:guide_finder_application/pages/customer/main_screen.dart';
 import 'package:guide_finder_application/pages/guide/customer_booking_detail.dart';
 import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
+import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
+
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -46,14 +49,12 @@ class _LoginState extends State<Login> {
           ),
         ),
       ),
-
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Column(
             children: [
               const SizedBox(height: 40),
-
               SizedBox(
                 height: screenHeight * 0.75,
                 child: Card(
@@ -65,9 +66,7 @@ class _LoginState extends State<Login> {
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 25,
-                    ),
+                        horizontal: 20, vertical: 25),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -79,14 +78,12 @@ class _LoginState extends State<Login> {
                             color: Color(0xFF1976D2),
                           ),
                         ),
-
                         const SizedBox(height: 5),
-
                         const Text(
                           'กรุณาลงชื่อเข้าใช้บัญชีที่มีอยู่ของคุณ',
-                          style: TextStyle(fontSize: 14, color: Colors.black),
+                          style:
+                              TextStyle(fontSize: 14, color: Colors.black),
                         ),
-
                         const SizedBox(height: 25),
 
                         TextField(
@@ -94,14 +91,14 @@ class _LoginState extends State<Login> {
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             hintText: 'อีเมล',
-                            prefixIcon: const Icon(Icons.email_outlined),
+                            prefixIcon:
+                                const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                              horizontal: 10,
-                            ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(
+                                    vertical: 15, horizontal: 10),
                           ),
                         ),
 
@@ -112,21 +109,29 @@ class _LoginState extends State<Login> {
                           obscureText: true,
                           decoration: InputDecoration(
                             hintText: 'รหัสผ่าน',
-                            prefixIcon: const Icon(Icons.lock_outline),
+                            prefixIcon:
+                                const Icon(Icons.lock_outline),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                              horizontal: 10,
-                            ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(
+                                    vertical: 15, horizontal: 10),
                           ),
                         ),
 
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ForgotYourPassword(),
+                                ),
+                              );
+                            },
                             child: const Text(
                               'ลืมรหัสผ่าน',
                               style: TextStyle(
@@ -154,13 +159,13 @@ class _LoginState extends State<Login> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xff71B1F2),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius:
+                                    BorderRadius.circular(12),
                               ),
                             ),
                             child: isLoading
                                 ? const CircularProgressIndicator(
-                                    color: Colors.white,
-                                  )
+                                    color: Colors.white)
                                 : const Text(
                                     'เข้าสู่ระบบ',
                                     style: TextStyle(
@@ -206,7 +211,6 @@ class _LoginState extends State<Login> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 40),
             ],
           ),
@@ -223,7 +227,10 @@ class _LoginState extends State<Login> {
       final response = await http.post(
         Uri.parse(ApiEndpoints.login),
         headers: {"Content-Type": "application/json"},
-        body: jsonEncode({"email": email, "password": password}),
+        body: jsonEncode({
+          "email": email,
+          "password": password,
+        }),
       );
 
       final data = jsonDecode(response.body);
@@ -232,7 +239,6 @@ class _LoginState extends State<Login> {
         final role = data['role'];
         final userId = data['user']['id'];
 
-        // ✅ SESSION
         await Session.saveLogin(userId: userId, role: role);
 
         if (!mounted) return;
@@ -240,29 +246,48 @@ class _LoginState extends State<Login> {
         if (role == 'customers') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => MainScreen(userId: userId)),
+            MaterialPageRoute(
+              builder: (_) => MainScreen(userId: userId),
+            ),
           );
-        } else if (role == 'admin' || role == 'superadmin') { // ✅ เพิ่ม superadmin
+        } else if (role == 'superadmin') {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => UserManagementScreen(role: role), // ✅ ส่ง role ไปด้วย
+              builder: (_) =>
+                  const AdminManagementScreen(),
+            ),
+          );
+        } else if (role == 'admin') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  UserManagementScreen(role: role),
             ),
           );
         } else if (role == 'guide') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => const CustomerBookingDetail()),
+            MaterialPageRoute(
+              builder: (_) =>
+                  const CustomerBookingDetail(),
+            ),
           );
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['message'] ?? "Login failed")),
+          SnackBar(
+            content:
+                Text(data['message'] ?? "Login failed"),
+          ),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("เกิดข้อผิดพลาด")),
+        const SnackBar(
+          content: Text("เกิดข้อผิดพลาด"),
+        ),
       );
     } finally {
       if (mounted) setState(() => isLoading = false);

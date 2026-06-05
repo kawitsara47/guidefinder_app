@@ -6,6 +6,7 @@ class Session {
   static Future<void> saveLogin({
     required int userId,
     required String role,
+   // required String token,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 

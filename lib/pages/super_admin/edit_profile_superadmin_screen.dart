@@ -23,6 +23,10 @@ class _EditProfileSuperAdminScreenState
   bool isLoading = true; // เริ่มต้นเป็น true เพื่อรอโหลดข้อมูลเก่า
   bool isSubmitting = false; // ใช้คุมสถานะตอนกดปุ่มยืนยัน
 
+  // ตัวแปรควบคุมการเปิด/ปิดตาของช่องรหัสผ่านและยืนยันรหัสผ่าน
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
   @override
   void initState() {
     super.initState();
@@ -129,20 +133,23 @@ class _EditProfileSuperAdminScreenState
 
   @override
   Widget build(BuildContext context) {
-    // สไตล์ตกแต่งช่องพิมพ์ดึงออกมารวมตรงนี้ที่เดียว ไม่ต้องประกาศซ้ำหลายรอบ
-    final inputDecoration = InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue.shade300),
-      ),
-    );
+    // ปรับสไตล์ช่องพิมพ์ให้สามารถส่ง suffixIcon เข้ามาแปะทางขวาได้
+    InputDecoration inputDecoration({Widget? suffixIcon}) {
+      return InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        suffixIcon: suffixIcon, // นำไอคอนรูปตามาใส่ตรงนี้
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.blue.shade300),
+        ),
+      );
+    }
 
     const labelStyle = TextStyle(color: Colors.black54, fontSize: 16);
 
@@ -172,8 +179,7 @@ class _EditProfileSuperAdminScreenState
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment
-                    .start, // ให้หัวข้อ Text ทุกอันชิดซ้ายอัตโนมัติ
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Center(
                     child: Text(
@@ -187,51 +193,84 @@ class _EditProfileSuperAdminScreenState
                   ),
                   const SizedBox(height: 40),
 
-                  // เขียนตรงๆ เรียงต่อกันลงมา (Linear) คลีนสายตามาก
+                  // NAME
                   const Text('ชื่อจริง นามสกุล', style: labelStyle),
                   const SizedBox(height: 10),
                   TextField(
                     controller: fullNameController,
-                    decoration: inputDecoration,
+                    decoration: inputDecoration(),
                   ),
                   const SizedBox(height: 24),
 
+                  // PHONE
                   const Text('เบอร์โทรศัพท์', style: labelStyle),
                   const SizedBox(height: 10),
                   TextField(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: inputDecoration,
+                    decoration: inputDecoration(),
                   ),
                   const SizedBox(height: 24),
 
+                  // EMAIL
                   const Text('อีเมล', style: labelStyle),
                   const SizedBox(height: 10),
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: inputDecoration,
+                    decoration: inputDecoration(),
                   ),
                   const SizedBox(height: 24),
 
+                  // PASSWORD
                   const Text('รหัสผ่านใหม่', style: labelStyle),
                   const SizedBox(height: 10),
                   TextField(
                     controller: passwordController,
-                    obscureText: true,
-                    decoration: inputDecoration,
+                    obscureText: _obscurePassword, // ผูกกับสถานะซ่อนรหัสผ่าน
+                    decoration: inputDecoration(
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
 
+                  // CONFIRM PASSWORD
                   const Text('ยืนยันรหัสผ่าน', style: labelStyle),
                   const SizedBox(height: 10),
                   TextField(
                     controller: confirmPasswordController,
-                    obscureText: true,
-                    decoration: inputDecoration,
+                    obscureText: _obscureConfirmPassword, // ผูกกับสถานะซ่อนยืนยันรหัสผ่าน
+                    decoration: inputDecoration(
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 40),
 
+                  // CONFIRM BUTTON
                   Center(
                     child: SizedBox(
                       width: 140,

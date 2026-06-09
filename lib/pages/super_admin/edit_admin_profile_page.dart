@@ -16,8 +16,10 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
   final phoneController = TextEditingController();
   final emailController = TextEditingController();
 
-  bool isLoading = true; // เปิดหน้าจอมาให้โหลดข้อมูลก่อน
-  bool isSubmitting = false; // คุมสถานะตอนกดปุ่มยืนยันหรือลบ
+  // ✅ เพิ่มตัวแปรเพื่อเก็บสิทธิ์ (Role) เดิมที่ได้จากดึงข้อมูลมา
+  String currentRole = ""; 
+  bool isLoading = true; 
+  bool isSubmitting = false;
 
   @override
   void initState() {
@@ -35,9 +37,7 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
 
   void showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> loadAdmin() async {
@@ -52,7 +52,9 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
             nameController.text = admin["admin_name"] ?? "";
             phoneController.text = admin["admin_phonenumber"] ?? "";
             emailController.text = admin["admin_email"] ?? "";
-            isLoading = false; // โหลดเสร็จแล้ว ปิด Loading
+            // ✅ บันทึกสิทธิ์ของแอดมินเก็บไว้ในตัวแปร
+            currentRole = admin["admin_role"] ?? ""; 
+            isLoading = false; 
           });
         }
       } else {
@@ -82,6 +84,7 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
           "admin_name": name,
           "admin_phonenumber": phone,
           "admin_email": email,
+          "admin_role": currentRole, // ✅ แนบ admin_role กลับไปให้ Backend ด้วย
         }),
       );
 
@@ -101,19 +104,57 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
   Future<void> deleteAdmin() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?"),
-        content: const Text("การลบนี้ไม่สามารถย้อนกลับได้"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("ยกเลิก", style: TextStyle(color: Colors.grey)),
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("ตกลง", style: TextStyle(color: Colors.red)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                "การลบนี้ไม่สามารถย้อนกลับได้",
+                style: TextStyle(fontSize: 14, color: Colors.black54),
+              ),
+              const SizedBox(height: 32),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE26A45), width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text("ยกเลิก", style: TextStyle(color: Color(0xFFE26A45), fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF7AA7EC),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text("ตกลง", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
 
@@ -141,7 +182,6 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    // รวมสไตล์ InputDecoration ไว้ใช้ร่วมกัน สั้นและแก้ไขง่าย
     final inputDecoration = InputDecoration(
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -172,11 +212,7 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
           ),
         ),
       ),
@@ -185,41 +221,29 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start, // บังคับให้หัวข้อชิดซ้ายทั้งหมด
+                crossAxisAlignment: CrossAxisAlignment.start, 
                 children: [
                   const Center(
                     child: Text(
                       'แก้ไขโปรไฟล์แอดมิน',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF5A5A5A),
-                      ),
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: Color(0xFF5A5A5A)),
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      OutlinedButton(
-                        onPressed: isSubmitting ? null : deleteAdmin,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFE78367)),
-                        ),
-                        child: const Text(
-                          'ลบบัญชี',
-                          style: TextStyle(
-                            color: Color(0xFFE78367),
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton(
+                      onPressed: isSubmitting ? null : deleteAdmin,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE57373), width: 1.2),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                       ),
-                    ],
+                      child: const Text("ลบบัญชี", style: TextStyle(color: Color(0xFFE57373), fontSize: 15, fontWeight: FontWeight.w500)),
+                    ),
                   ),
                   const SizedBox(height: 10),
 
-                  // ส่วนฟอร์มเรียงลงมาเป็นแนวเส้นตรง (Linear) สะอาดตา
                   const Text("ชื่อจริง นามสกุล", style: labelStyle),
                   const SizedBox(height: 8),
                   TextField(
@@ -231,7 +255,7 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                   const Text("เบอร์โทรศัพท์", style: labelStyle),
                   const SizedBox(height: 8),
                   TextField(
-                    controller: nameController,
+                    controller: phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: inputDecoration,
                   ),
@@ -255,27 +279,15 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF7CA8EC),
                           elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         child: isSubmitting
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : const Text(
-                                "ยืนยัน",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                            : const Text("ยืนยัน", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ),

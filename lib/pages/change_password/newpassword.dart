@@ -6,7 +6,7 @@ import 'package:guide_finder_application/pages/register/homepage.dart';
 
 class Newpassword extends StatefulWidget {
   final String email;
-  final int resetId; // ⭐ FIX สำคัญ
+  final int resetId; 
 
   const Newpassword({
     super.key,
@@ -23,6 +23,10 @@ class _NewpasswordState extends State<Newpassword> {
   final TextEditingController confirmPasswordController = TextEditingController();
 
   bool isLoading = false;
+  
+  // ⭐ ตัวแปรสำหรับเปิด-ปิดตา (false คือซ่อนรหัสผ่าน, true คือแสดงรหัสผ่าน)
+  bool obscureNewPassword = true;
+  bool obscureConfirmPassword = true;
 
   Future<void> resetPassword() async {
     final newPassword = newPasswordController.text.trim();
@@ -44,7 +48,7 @@ class _NewpasswordState extends State<Newpassword> {
         Uri.parse(ApiEndpoints.resetPassword),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "reset_id": widget.resetId, // ⭐ ใช้ reset_id เท่านั้น
+          "reset_id": widget.resetId, 
           "new_password": newPassword,
         }),
       );
@@ -73,109 +77,146 @@ class _NewpasswordState extends State<Newpassword> {
     }
   }
 
+  // ⭐ ย้าย TextEditingController มา dispose เพื่อป้องกัน Memory Leak
+  @override
+  void dispose() {
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // ปุ่มย้อนกลับ
-            Positioned(
-              top: 10,
-              left: 10,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black26),
-                onPressed: () => Navigator.pop(context),
-              ),
+      // 🚀 ใส่ AppBar ไล่เฉดสีแทนที่ลูกศรเดิมตรงนี้
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
+          ).createShader(bounds),
+          child: const Text(
+            'GuideFinderApp',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
             ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ปรับลดความสูงลงมาเล็กน้อยเนื่องจากมี AppBar ด้านบนแล้ว
+            const SizedBox(height: 20),
 
-            Column(
-              children: [
-                const SizedBox(height: 100),
-
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(40),
-                        topRight: Radius.circular(40),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 40),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title
-                          const Text(
-                            "รหัสผ่านใหม่",
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E3A8C),
-                            ),
-                          ),
-
-                          const SizedBox(height: 30),
-
-                          // New password
-                          const Text("รหัสผ่านใหม่"),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: newPasswordController,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Confirm password
-                          const Text("ยืนยันรหัสผ่านใหม่"),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: confirmPasswordController,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 40),
-
-                          Center(
-                            child: SizedBox(
-                              width: 180,
-                              height: 48,
-                              child: ElevatedButton(
-                                onPressed: isLoading ? null : resetPassword,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF7AA5EC),
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                ),
-                                child: isLoading
-                                    ? const CircularProgressIndicator(color: Colors.white)
-                                    : const Text("เปลี่ยนรหัสผ่าน"),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(40),
+                    topRight: Radius.circular(40),
                   ),
                 ),
-              ],
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "รหัสผ่านใหม่",
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2E3A8C),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      // --- ช่องรหัสผ่านใหม่ ---
+                      const Text("รหัสผ่านใหม่"),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: newPasswordController,
+                        obscureText: obscureNewPassword, // ⭐ ใช้ตัวแปรควบคุม
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          // ⭐ เพิ่มไอคอนตาตรงนี้
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              obscureNewPassword ? Icons.visibility_off : Icons.visibility,
+                              color: Colors.grey,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                obscureNewPassword = !obscureNewPassword;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // --- ช่องยืนยันรหัสผ่านใหม่ ---
+                      const Text("ยืนยันรหัสผ่านใหม่"),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: confirmPasswordController,
+                        obscureText: obscureConfirmPassword, // ⭐ ใช้ตัวแปรควบคุม
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          // ⭐ เพิ่มไอคอนตาตรงนี้
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                              color: Colors.grey,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                obscureConfirmPassword = !obscureConfirmPassword;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      Center(
+                        child: SizedBox(
+                          width: 180,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isLoading ? null : resetPassword,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF7AA5EC),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: isLoading
+                                ? const CircularProgressIndicator(color: Colors.white)
+                                : const Text("เปลี่ยนรหัสผ่าน"),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         ),

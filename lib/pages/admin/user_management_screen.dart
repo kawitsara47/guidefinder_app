@@ -240,8 +240,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             GestureDetector(
                               onTap: () async {
                                 if (selectedRole == 'ลูกค้า') {
-                                  // ================= แก้ไขตรงนี้ =================
-                                  // ส่งไปแค่ userId ตัวเดียว ตามโครงสร้างใหม่ของ ProfileEditCustomer
                                   final result = await Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -251,7 +249,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     ),
                                   );
                                   if (result == true) {
-                                    fetchAllUsers(); // โหลดข้อมูลผู้ใช้ใหม่ทั้งหมดเมื่อมีการแก้ไข/ลบ
+                                    fetchAllUsers();
                                   }
                                 } else {
                                   final result = await Navigator.push(
@@ -267,7 +265,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   }
                                 }
                               },
-                              child: const Text("แก้ไข", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w500)),
+                              // เปลี่ยนจาก "แก้ไข" เป็น "ดูรายละเอียด" เรียบร้อยแล้วครับ
+                              child: const Text(
+                                "ดูรายละเอียด", 
+                                style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w500),
+                              ),
                             ),
                         ],
                       ),
@@ -296,7 +298,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         http.get(Uri.parse(ApiEndpoints.getAllGuides)),
       ]);
 
-      // ลูกค้า
       if (responses[0].statusCode == 200) {
         final data = json.decode(responses[0].body);
         customerList = (data['data'] ?? [])
@@ -309,7 +310,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             .toList();
       }
 
-      // ไกด์
       if (responses[1].statusCode == 200) {
         final data = json.decode(responses[1].body);
         guideList = (data['data'] ?? [])

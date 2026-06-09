@@ -23,6 +23,10 @@ class _RegisterGuideState extends State<RegisterGuide> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
+  // 1. เพิ่มตัวแปรควบคุมการเปิด/ปิดตาส่วนรหัสผ่านทั้ง 2 ช่อง
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -31,14 +35,12 @@ class _RegisterGuideState extends State<RegisterGuide> {
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
-
         title: ShaderMask(
           shaderCallback: (bounds) {
             return const LinearGradient(
               colors: [Color(0xFF6A1B9A), Color(0xFF1976D2), Color(0xFF00BCD4)],
             ).createShader(bounds);
           },
-
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
@@ -49,7 +51,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
           ),
         ),
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 25),
         child: Column(
@@ -94,7 +95,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
                       width: 36,
                       height: 36,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF7FA9E9), // สีฟ้าตามปุ่ม edit ในภาพ
+                        color: Color(0xFF7FA9E9),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -126,11 +127,41 @@ class _RegisterGuideState extends State<RegisterGuide> {
               "ภาษาที่สื่อสารได้ (เลือกภาษาที่สามารถสื่อสารได้)",
               languageController,
             ),
-            _buildField("รหัสผ่าน", passwordController, obscure: true),
+            
+            // 2. ส่งค่าปุ่มรูปตาและการเปิด/ปิดไปที่ช่อง รหัสผ่าน
+            _buildField(
+              "รหัสผ่าน", 
+              passwordController, 
+              obscure: _obscurePassword,
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: Colors.grey,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscurePassword = !_obscurePassword;
+                  });
+                },
+              ),
+            ),
+            
+            // 3. ส่งค่าปุ่มรูปตาและการเปิด/ปิดไปที่ช่อง ยืนยันรหัสผ่าน
             _buildField(
               "ยืนยันรหัสผ่าน",
               confirmPasswordController,
-              obscure: true,
+              obscure: _obscureConfirmPassword,
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: Colors.grey,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscureConfirmPassword = !_obscureConfirmPassword;
+                  });
+                },
+              ),
             ),
 
             const SizedBox(height: 35),
@@ -142,9 +173,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
               child: ElevatedButton(
                 onPressed: _validateAndNext,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(
-                    0xFF7FA9E9,
-                  ), // ปรับโค้ดสีฟ้าให้ตรงกับรูปภาพ
+                  backgroundColor: const Color(0xFF7FA9E9),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -168,11 +197,13 @@ class _RegisterGuideState extends State<RegisterGuide> {
   }
 
   // ================= REUSABLE TEXT FIELD =================
+  // 4. อัปเดตฟังก์ชันรับพารามิเตอร์ suffixIcon เพิ่มเติมเพื่อรองรับปุ่มไอคอนรูปตา
   Widget _buildField(
     String label,
     TextEditingController controller, {
     TextInputType type = TextInputType.text,
     bool obscure = false,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,13 +225,12 @@ class _RegisterGuideState extends State<RegisterGuide> {
             cursorColor: const Color(0xFF7FA9E9),
             decoration: InputDecoration(
               filled: true,
-              fillColor: const Color(
-                0xFFFBFBFB,
-              ), // พื้นหลังเทาอมขาวจางๆ แบบในภาพ
+              fillColor: const Color(0xFFFBFBFB),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 15,
                 vertical: 10,
               ),
+              suffixIcon: suffixIcon, // นำไอคอนมาใส่ตรงนี้
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(
@@ -218,7 +248,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
             ),
           ),
         ),
-        const SizedBox(height: 18), // ระยะห่างระหว่างฟอร์มแต่ละช่อง
+        const SizedBox(height: 18),
       ],
     );
   }

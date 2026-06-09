@@ -31,6 +31,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final passwordCtrl = TextEditingController();
   final confirmCtrl = TextEditingController();
 
+  // ตัวแปรควบคุมการเปิด/ปิดตาของทั้ง 2 ช่องรหัสผ่าน
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
   @override
   void initState() {
     super.initState();
@@ -55,7 +59,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -74,7 +77,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
       ),
-      // เมนูด้านข้างที่จะแสดงเมื่อกดปุ่มสามขีด
       endDrawer: Drawer(
         child: Container(
           color: const Color(0xFF8BB5F1),
@@ -94,7 +96,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
       ),
-
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -197,6 +198,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
                   const SizedBox(height: 20),
 
+                  // NAME
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
@@ -230,6 +232,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
 
+                  // PHONE
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
@@ -264,6 +267,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
 
+                  // EMAIL
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
@@ -297,6 +301,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
 
+                  // PASSWORD
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
@@ -308,13 +313,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
                   SizedBox(
-                    height: 48,
+                    height: 52, // ปรับความสูงเล็กน้อยเพื่อให้รองรับความสูงของไอคอนเปิดปิดตาได้สวยงามขึ้น
                     child: TextField(
                       controller: passwordCtrl,
-                      obscureText: true,
+                      obscureText: _obscurePassword, // ผูกกับตัวแปรควบคุมรหัสผ่าน
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
@@ -331,6 +349,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
 
+                  // CONFIRM PASSWORD
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
@@ -342,13 +361,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
                   SizedBox(
-                    height: 48,
+                    height: 52, // ปรับความสูงให้สมดุลเช่นเดียวกัน
                     child: TextField(
                       controller: confirmCtrl,
-                      obscureText: true,
+                      obscureText: _obscureConfirmPassword, // ผูกกับตัวแปรควบคุมยืนยันรหัสผ่าน
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureConfirmPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscureConfirmPassword = !_obscureConfirmPassword;
+                            });
+                          },
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
@@ -367,6 +399,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
                   const SizedBox(height: 40),
 
+                  // SUBMIT BUTTON
                   SizedBox(
                     width: 160,
                     height: 44,
@@ -459,8 +492,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       req.fields['cus_phonenumber'] = phoneCtrl.text;
       req.fields['cus_email'] = emailCtrl.text;
 
+      // ✅ แก้ไขจุดที่ 1: ส่งทั้ง password และ confirm_password ไปให้ Backend เช็คด้วย
       if (passwordCtrl.text.isNotEmpty) {
         req.fields['cus_password'] = passwordCtrl.text;
+        req.fields['confirm_password'] = confirmCtrl.text; 
       }
 
       if (imageFile != null) {
@@ -483,7 +518,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
         confirmCtrl.clear();
         fetchUser();
       } else {
-        showMessage("แก้ไขโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        // ✅ แก้ไขจุดที่ 2: ดึงข้อความแจ้งเตือนจริงจาก Backend มาแสดงผล
+        String errorMessage = "แก้ไขโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+        try {
+          final data = jsonDecode(response.body);
+          if (data["message"] != null) {
+            errorMessage = data["message"];
+          }
+        } catch (_) {}
+        
+        showMessage(errorMessage);
       }
     } catch (e) {
       setState(() => submitting = false);
@@ -492,71 +536,65 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> confirmDeleteAccount() async {
-  final confirm = await showDialog<bool>(
-    context: context,
-    builder: (BuildContext dialogContext) {
-      return Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 4),
-
-              const Text(
-                "การลบนี้ไม่สามารถย้อนกลับได้",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black54,
+                const SizedBox(height: 4),
+                const Text(
+                  "การลบนี้ไม่สามารถย้อนกลับได้",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.black54,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 32),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.pop(dialogContext, false);
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: Color(0xFFE26A45),
-                          width: 1.5,
+                const SizedBox(height: 32),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, false);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(
+                            color: Color(0xFFE26A45),
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        "ยกเลิก",
-                        style: TextStyle(
-                          color: Color(0xFFE26A45),
-                          fontWeight: FontWeight.bold,
+                        child: const Text(
+                          "ยกเลิก",
+                          style: TextStyle(
+                            color: Color(0xFFE26A45),
+                            fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 16),
-
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {

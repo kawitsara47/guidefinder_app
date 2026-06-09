@@ -20,20 +20,18 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
 
     final email = emailController.text.trim();
 
-    // ✅ validate empty
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("กรุณากรอกอีเมล")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("กรุณากรอกอีเมล")));
       return;
     }
 
-    // ✅ validate format
     final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
     if (!emailRegex.hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("รูปแบบอีเมลไม่ถูกต้อง")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("รูปแบบอีเมลไม่ถูกต้อง")));
       return;
     }
 
@@ -60,24 +58,23 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => Pin(email: email),
+            builder: (_) => Pin(
+              email: emailController.text.trim(),
+              expiresAt: data["expires_at"],
+            ),
           ),
         );
       } else {
         // ❌ server error
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(data["message"] ?? "เกิดข้อผิดพลาด"),
-          ),
+          SnackBar(content: Text(data["message"] ?? "เกิดข้อผิดพลาด")),
         );
       }
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้"),
-        ),
+        const SnackBar(content: Text("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้")),
       );
     } finally {
       if (mounted) setState(() => isLoading = false);
@@ -97,8 +94,11 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios,
-                        color: Colors.white24, size: 20),
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.white24,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   const Expanded(
@@ -132,8 +132,7 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
                   topRight: Radius.circular(40),
                 ),
               ),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 30, vertical: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 40),
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,8 +190,7 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
                         fillColor: Colors.white,
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(15),
-                          borderSide:
-                              BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(15),
@@ -211,8 +209,7 @@ class _ForgotYourPasswordState extends State<ForgotYourPassword> {
                         width: MediaQuery.of(context).size.width * 0.55,
                         height: 48,
                         child: ElevatedButton(
-                          onPressed:
-                              isLoading ? null : forgotPassword,
+                          onPressed: isLoading ? null : forgotPassword,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF7BADEA),
                             foregroundColor: Colors.white,

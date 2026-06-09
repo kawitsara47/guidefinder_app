@@ -66,92 +66,120 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
     }
   }
 
-  Future<void> updateGuide() async {
-    final name = nameCtrl.text.trim();
-    final phone = phoneCtrl.text.trim();
-    final email = emailCtrl.text.trim();
-    final facebook = facebookCtrl.text.trim();
-
-    if (name.isEmpty || phone.isEmpty || email.isEmpty || facebook.isEmpty) {
-      showMessage("กรุณากรอกข้อมูลให้ครบถ้วน");
-      return;
-    }
-
-    setState(() => isSubmitting = true);
-    try {
-      final res = await http.put(
-        Uri.parse(ApiEndpoints.updateGuide(widget.guideId)),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "guides_name": name,
-          "guides_phonenumber": phone,
-          "guides_email": email,
-          "guides_facebook": facebook,
-        }),
-      );
-
-      if (res.statusCode == 200) {
-        showMessage(jsonDecode(res.body)["message"] ?? "แก้ไขสำเร็จ");
-        if (mounted) Navigator.pop(context, true);
-      } else {
-        showMessage("แก้ไขไม่สำเร็จ");
-      }
-    } catch (e) {
-      showMessage("เกิดข้อผิดพลาด: $e");
-    } finally {
-      if (mounted) setState(() => isSubmitting = false);
-    }
-  }
-
-  Future<void> deleteGuide() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("คุณแน่ใจหรือไม่ที่จะลบไกด์นี้ ?"),
-        content: const Text("การลบนี้ไม่สามารถย้อนกลับได้"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("ยกเลิก", style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("ตกลง", style: TextStyle(color: Colors.red)),
-          ),
-        ],
+ Future<void> deleteGuide() async {
+  // เรียกใช้งาน Dialog ดีไซน์ใหม่ที่คุณเตรียมไว้
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
       ),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "คุณแน่ใจหรือไม่ที่จะลบไกด์นี้ ?",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              "การลบนี้ไม่สามารถย้อนกลับได้",
+              style: TextStyle(fontSize: 14, color: Colors.black54),
+            ),
+            const SizedBox(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx, false), // ใช้ ctx ของ Dialog
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(
+                        color: Color(0xFFE26A45),
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      "ยกเลิก",
+                      style: TextStyle(
+                        color: Color(0xFFE26A45),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true), // ใช้ ctx ของ Dialog
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7AA7EC),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      "ตกลง",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  // ส่วนการทำงานหลังจากปิด Dialog (เหมือนเดิม)
+  if (confirm != true) return;
+  setState(() => isSubmitting = true);
+
+  try {
+    final res = await http.delete(
+      Uri.parse(ApiEndpoints.deleteGuideByadmin(widget.guideId)),
     );
-
-    if (confirm != true) return;
-    setState(() => isSubmitting = true);
-
-    try {
-      final res = await http.delete(
-        Uri.parse(ApiEndpoints.deleteGuideByadmin(widget.guideId)),
-      );
-      if (res.statusCode == 200) {
-        showMessage("ลบสำเร็จ");
-        if (mounted) Navigator.pop(context, true);
-      } else {
-        showMessage("ลบไม่สำเร็จ");
-      }
-    } catch (e) {
-      showMessage("เกิดข้อผิดพลาด: $e");
-    } finally {
-      if (mounted) setState(() => isSubmitting = false);
+    if (res.statusCode == 200) {
+      showMessage("ลบสำเร็จ");
+      if (mounted) Navigator.pop(context, true);
+    } else {
+      showMessage("ลบไม่สำเร็จ");
     }
+  } catch (e) {
+    showMessage("เกิดข้อผิดพลาด: $e");
+  } finally {
+    if (mounted) setState(() => isSubmitting = false);
   }
+}
 
   @override
   Widget build(BuildContext context) {
-    // ย้ายสไตล์ขอบมารวมไว้ที่เดียวสั้นๆ
+    // ปรับสไตล์ของกล่องข้อความให้อ่านง่าย เหมาะสำหรับโหมดดูอย่างเดียว (Read-only)
     final inputDecoration = const InputDecoration(
       border: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(18)),
         borderSide: BorderSide(color: Color(0xFFDBDBDB)),
       ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(18)),
+        borderSide: BorderSide(color: Color(0xFFE0E0E0)),
+      ),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Color(0xFFF5F5F5), // เปลี่ยนสีพื้นหลังเป็นเทาอ่อนเพื่อให้รู้ว่าพิมพ์ไม่ได้
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
 
@@ -181,12 +209,11 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
           : SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment
-                    .start, // ให้ชิดซ้ายทั้งหมด ไม่ต้องใช้ Align ครอบทีละตัว
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Center(
                     child: Text(
-                      "แก้ไขโปรไฟล์",
+                      "ข้อมูลโปรไฟล์ไกด์", 
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w500,
@@ -194,32 +221,47 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 14),
 
-                  // ปุ่มลบบัญชี ขยับมาชิดขวาด้วยแถว Row แบบเรียบง่าย
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      OutlinedButton(
-                        onPressed: isSubmitting ? null : deleteGuide,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFE58A73)),
-                        ),
-                        child: const Text(
-                          "ลบบัญชี",
-                          style: TextStyle(color: Color(0xFFE58A73)),
+                  Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton(
+                          onPressed: isSubmitting ? null : deleteGuide,
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: Color(0xFFE57373),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 8,
+                            ),
+                          ),
+                          child: const Text(
+                            "ลบบัญชี",
+                            style: TextStyle(
+                              color: Color(0xFFE57373),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
                   const SizedBox(height: 15),
 
-                  // ฟอร์มกรอกข้อมูลแบบเขียนตรงๆ (Linear) สั้นกระชับ ไม่ง้อฟังก์ชันเสริม
                   const Text(
                     "ชื่อจริง นามสกุล",
                     style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 16),
                   ),
                   const SizedBox(height: 8),
-                  TextField(controller: nameCtrl, decoration: inputDecoration),
+                  TextField(
+                    controller: nameCtrl, 
+                    decoration: inputDecoration,
+                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
+                  ),
                   const SizedBox(height: 24),
 
                   const Text(
@@ -229,8 +271,8 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: phoneCtrl,
-                    keyboardType: TextInputType.phone,
                     decoration: inputDecoration,
+                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
                   ),
                   const SizedBox(height: 24),
 
@@ -241,8 +283,8 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
                     decoration: inputDecoration,
+                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
                   ),
                   const SizedBox(height: 24),
 
@@ -254,36 +296,28 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   TextField(
                     controller: facebookCtrl,
                     decoration: inputDecoration,
+                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
                   ),
                   const SizedBox(height: 45),
 
-                  // ปุ่มยืนยันอยู่ตรงกลาง
+                  // เปลี่ยนจากปุ่มยืนยันอัปเดตข้อมูล เป็นปุ่ม "ย้อนกลับ"
                   Center(
                     child: SizedBox(
                       width: 160,
                       height: 46,
                       child: ElevatedButton(
-                        onPressed: isSubmitting ? null : updateGuide,
+                        onPressed: () => Navigator.pop(context),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF82B1EC),
                           elevation: 0,
                         ),
-                        child: isSubmitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                "ยืนยัน",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                ),
-                              ),
+                        child: const Text(
+                          "ย้อนกลับ",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
                     ),
                   ),

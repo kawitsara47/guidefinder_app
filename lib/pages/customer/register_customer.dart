@@ -22,11 +22,17 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
-  InputDecoration _inputDecoration() {
+  // ตัวแปรควบคุมการเปิด/ปิดตาของทั้ง 2 ช่องรหัสผ่าน
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
+  // ปรับให้รับ suffixIcon เข้ามาใช้งานได้
+  InputDecoration _inputDecoration({Widget? suffixIcon}) {
     return InputDecoration(
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       filled: true,
       fillColor: Colors.white,
+      suffixIcon: suffixIcon, // ใส่ไอคอนปุ่มกดด้านขวา
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
         borderSide: const BorderSide(color: Color(0xff71B1F2), width: 1.5),
@@ -108,7 +114,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // ปรับพื้นหลังเป็นสีขาวตาม UI
+      backgroundColor: Colors.white,
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
@@ -147,7 +153,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               ),
               const SizedBox(height: 30),
 
-              // ส่วนอัปโหลดรูปโปรไฟล์ทรงเหลี่ยมมุมโค้ง (Squircle) ตามภาพประกอบ
+              // PROFILE IMAGE
               Center(
                 child: Stack(
                   children: [
@@ -198,7 +204,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               ),
               const SizedBox(height: 30),
 
-              // ฟอร์มกรอกข้อมูล
+              // NAME
               const Text(
                 'ชื่อจริง นามสกุล',
                 style: TextStyle(color: Color(0xff757575), fontSize: 15),
@@ -210,6 +216,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               ),
               const SizedBox(height: 20),
 
+              // PHONE
               const Text(
                 'เบอร์โทรศัพท์',
                 style: TextStyle(color: Color(0xff757575), fontSize: 15),
@@ -222,6 +229,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               ),
               const SizedBox(height: 20),
 
+              // EMAIL
               const Text(
                 'อีเมล',
                 style: TextStyle(color: Color(0xff757575), fontSize: 15),
@@ -234,6 +242,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               ),
               const SizedBox(height: 20),
 
+              // PASSWORD
               const Text(
                 'รหัสผ่าน',
                 style: TextStyle(color: Color(0xff757575), fontSize: 15),
@@ -241,11 +250,26 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               const SizedBox(height: 8),
               TextField(
                 controller: passwordController,
-                obscureText: true,
-                decoration: _inputDecoration(),
+                obscureText: _obscurePassword, // ผูกกับตัวแปรควบคุมรหัสผ่าน
+                decoration: _inputDecoration(
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
+                ),
               ),
               const SizedBox(height: 20),
 
+              // CONFIRM PASSWORD
               const Text(
                 'ยืนยันรหัสผ่าน',
                 style: TextStyle(color: Color(0xff757575), fontSize: 15),
@@ -253,13 +277,27 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               const SizedBox(height: 8),
               TextField(
                 controller: confirmPasswordController,
-                obscureText: true,
-                decoration: _inputDecoration(),
+                obscureText: _obscureConfirmPassword, // ผูกกับตัวแปรควบคุมยืนยันรหัสผ่าน
+                decoration: _inputDecoration(
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                  ),
+                ),
               ),
 
               const SizedBox(height: 40),
 
-              // ปุ่มสมัครสมาชิก
+              // SUBMIT BUTTON
               Center(
                 child: SizedBox(
                   width: 180,

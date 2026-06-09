@@ -22,6 +22,10 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
   bool isLoading = false;
 
+  // ตัวแปรควบคุมการเปิด/ปิดตาของช่องรหัสผ่านและยืนยันรหัสผ่าน
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
   @override
   void dispose() {
     nameController.dispose();
@@ -72,6 +76,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
               const SizedBox(height: 40),
 
+              // NAME
               _buildInput(
                 "ชื่อจริง นามสกุล",
                 nameController,
@@ -79,6 +84,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
               ),
               const SizedBox(height: 20),
 
+              // PHONE
               _buildInput(
                 "เบอร์โทรศัพท์",
                 phoneController,
@@ -86,26 +92,56 @@ class _AddAdminPageState extends State<AddAdminPage> {
               ),
               const SizedBox(height: 20),
 
+              // EMAIL
               _buildInput("อีเมล", emailController, TextInputType.emailAddress),
               const SizedBox(height: 20),
 
+              // PASSWORD
               _buildInput(
                 "รหัสผ่าน",
                 passwordController,
                 TextInputType.visiblePassword,
-                obscure: true,
+                obscure: _obscurePassword, // ผูกสถานะเปิด/ปิดตา
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: Colors.grey,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                ),
               ),
               const SizedBox(height: 20),
 
+              // CONFIRM PASSWORD
               _buildInput(
                 "ยืนยันรหัสผ่าน",
                 confirmPasswordController,
                 TextInputType.visiblePassword,
-                obscure: true,
+                obscure: _obscureConfirmPassword, // ผูกสถานะเปิด/ปิดตา
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: Colors.grey,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscureConfirmPassword = !_obscureConfirmPassword;
+                    });
+                  },
+                ),
               ),
 
               const SizedBox(height: 40),
 
+              // SUBMIT BUTTON
               SizedBox(
                 width: 160,
                 height: 44,
@@ -117,15 +153,12 @@ class _AddAdminPageState extends State<AddAdminPage> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-
-                  // 🔥 FIX สำคัญ
                   onPressed: isLoading
                       ? null
                       : () async {
                           print("CLICKED BUTTON");
                           await createAdmin();
                         },
-
                   child: isLoading
                       ? const SizedBox(
                           width: 20,
@@ -152,12 +185,13 @@ class _AddAdminPageState extends State<AddAdminPage> {
     );
   }
 
-  // ================= INPUT WIDGET =================
+  // ================= INPUT WIDGET (UPDATED) =================
   Widget _buildInput(
     String label,
     TextEditingController controller,
     TextInputType type, {
     bool obscure = false,
+    Widget? suffixIcon, // เพิ่มส่วนรับ Widget ไอคอนปุ่มกดด้านขวา
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,6 +216,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
               horizontal: 20,
               vertical: 16,
             ),
+            suffixIcon: suffixIcon, // แสดงผลไอคอนตา
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
@@ -203,7 +238,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
     final url = Uri.parse(ApiEndpoints.createAdmin);
 
-    // ================= VALIDATION =================
     if (nameController.text.isEmpty ||
         phoneController.text.isEmpty ||
         emailController.text.isEmpty ||
@@ -244,14 +278,12 @@ class _AddAdminPageState extends State<AddAdminPage> {
           SnackBar(content: Text(data["message"] ?? "เพิ่มแอดมินสำเร็จ")),
         );
 
-        // clear form
         nameController.clear();
         phoneController.clear();
         emailController.clear();
         passwordController.clear();
         confirmPasswordController.clear();
 
-        // 🔥 ไปหน้า AdminManagementScreen
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(

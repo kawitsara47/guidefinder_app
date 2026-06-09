@@ -16,9 +16,9 @@ class ApiEndpoints {
   static String getAdminById(int id) => "$_baseUrl/admin/admin/$id";
   static String updateAdmin(int id) => "$_baseUrl/admin/editadmin/$id";
   static String deleteAdmin(int id) => "$_baseUrl/admin/deleteadmin/$id";
-  static String updateGuide(int id) => "$_baseUrl/admin/guides/$id";
+ // static String updateGuide(int id) => "$_baseUrl/admin/guides/$id";
   static String deleteGuideByadmin(int id) => "$_baseUrl/admin/guides/$id";
-  static String updateCustomer(int id) => "$_baseUrl/admin/customers/$id";
+ // static String updateCustomer(int id) => "$_baseUrl/admin/customers/$id";
   static String deleteCustomerByAdmin(int id) => "$_baseUrl/admin/account/$id";
   
 

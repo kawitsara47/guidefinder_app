@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:guide_finder_application/config/apiendpoint.dart';
 
 class ProfileEditCustomer extends StatefulWidget {
-  final int userId; // รับแค่ userId ตัวเดียวพอแล้ว
+  final int userId; 
 
   const ProfileEditCustomer({super.key, required this.userId});
 
@@ -18,13 +18,13 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
   final phoneCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
 
-  bool isLoading = true; // เปิดหน้ามาให้เป็น true ก่อนเพื่อรอโหลดข้อมูล
-  bool isSubmitting = false; // ตัวแปรคุมสถานะตอนกดบันทึกหรือลบ
+  bool isLoading = true; 
+  bool isSubmitting = false; 
 
   @override
   void initState() {
     super.initState();
-    fetchUser(); // เรียกฟังก์ชันดึงข้อมูลทันทีที่เปิดหน้า
+    fetchUser(); 
   }
 
   @override
@@ -42,11 +42,10 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // ================= ฟีเจอร์ FETCH USER ดึงข้อมูลจาก API =================
   Future<void> fetchUser() async {
     try {
       final res = await http.get(
-        Uri.parse(ApiEndpoints.getProfile(widget.userId)), // ดึงตาม URL ของคุณ
+        Uri.parse(ApiEndpoints.getProfile(widget.userId)), 
       );
 
       if (res.statusCode == 200) {
@@ -56,7 +55,7 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
             nameCtrl.text = data['cus_name'] ?? '';
             phoneCtrl.text = data['cus_phonenumber'] ?? '';
             emailCtrl.text = data['cus_email'] ?? '';
-            isLoading = false; // โหลดเสร็จแล้ว ปิดหน้าจอโหลด
+            isLoading = false; 
           });
         }
       } else {
@@ -67,55 +66,7 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
     }
   }
 
-  Future<void> updateCustomer() async {
-    final name = nameCtrl.text.trim();
-    final phone = phoneCtrl.text.trim();
-    final email = emailCtrl.text.trim();
-
-    if (name.isEmpty || phone.isEmpty || email.isEmpty) {
-      showMessage("กรุณากรอกข้อมูลให้ครบถ้วน");
-      return;
-    }
-
-    setState(() {
-      isSubmitting = true;
-    });
-
-    try {
-      final role = await Session.getRole();
-
-      final response = await http.put(
-        Uri.parse(ApiEndpoints.updateCustomer(widget.userId)),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "cus_name": name,
-          "cus_phonenumber": phone,
-          "cus_email": email,
-          "role": role,
-        }),
-      );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        showMessage(data["message"] ?? "แก้ไขข้อมูลสำเร็จ");
-        if (mounted) {
-          Navigator.pop(context, true);
-        }
-      } else {
-        showMessage(data["message"] ?? "แก้ไขข้อมูลไม่สำเร็จ");
-      }
-    } catch (e) {
-      showMessage("เกิดข้อผิดพลาดในการเชื่อมต่อ: $e");
-    } finally {
-      if (mounted) {
-        setState(() {
-          isSubmitting = false;
-        });
-      }
-    }
-  }
-
+  // คงฟังก์ชันลบข้อมูลของลูกค้าเอาไว้ตามเดิม
   Future<void> deleteCustomer() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -261,7 +212,6 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
         ),
       ),
 
-      // เช็กสถานะถ้ากำลังโหลดให้หมุนๆ ถ้าเสร็จแล้วค่อยโชว์หน้าฟอร์ม
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -273,7 +223,7 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                     children: [
                       const Center(
                         child: Text(
-                          "แก้ไขโปรไฟล์",
+                          "ข้อมูลโปรไฟล์ลูกค้า", // เปลี่ยนหัวข้อเรื่องเรียบร้อย
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w500,
@@ -322,9 +272,10 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: nameCtrl,
+                    readOnly: true, // ตั้งค่าเป็น Read-only
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
@@ -340,10 +291,10 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: phoneCtrl,
-                    keyboardType: TextInputType.phone,
+                    readOnly: true, // ตั้งค่าเป็น Read-only
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
@@ -359,20 +310,22 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
+                    readOnly: true, // ตั้งค่าเป็น Read-only
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
                   ),
                   const SizedBox(height: 45),
+                  
+                  // เปลี่ยนจากปุ่ม "ยืนยัน" เป็นปุ่ม "ย้อนกลับ" แทน
                   SizedBox(
                     width: 160,
                     height: 46,
                     child: ElevatedButton(
-                      onPressed: isSubmitting ? null : updateCustomer,
+                      onPressed: () => Navigator.pop(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF82B1EC),
                         elevation: 0,
@@ -380,22 +333,13 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              "ยืนยัน",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
+                      child: const Text(
+                        "ย้อนกลับ",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 40),

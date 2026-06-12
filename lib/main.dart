@@ -49,7 +49,6 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Guide Finder Application', 
-      debugShowCheckedModeBanner: false,
       home: initialScreen, //ใช้หน้าเริ่มต้นที่ผ่านการเช็ก Session แล้ว
     );
   }

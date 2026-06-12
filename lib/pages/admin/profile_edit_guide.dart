@@ -42,6 +42,19 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // ฟังก์ชันสำหรับใส่ขีดให้เบอร์โทรศัพท์ (รองรับเบอร์มือถือไทย 10 หลัก)
+  String formatPhoneNumber(String phone) {
+    // ลบตัวอักษรหรือช่องว่างที่ไม่ใช่ตัวเลขออกก่อน
+    String cleaned = phone.replaceAll(RegExp(r'\D'), '');
+    
+    if (cleaned.length == 10) {
+      // ฟอร์แมตเป็น XXX-XXX-XXXX
+      return "${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}";
+    }
+    
+    return phone; // ถ้าหลักไม่ครบ 10 หลัก ให้ส่งค่าเดิมกลับไป
+  }
+
   Future<void> loadGuide() async {
     try {
       final res = await http.get(
@@ -52,7 +65,11 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
         if (mounted) {
           setState(() {
             nameCtrl.text = guide['guides_name'] ?? '';
-            phoneCtrl.text = guide['guides_phonenumber'] ?? '';
+            
+            // นำเบอร์โทรมาจัดฟอร์แมตใส่ขีดก่อนแสดงผลใน Controller
+            String rawPhone = guide['guides_phonenumber'] ?? '';
+            phoneCtrl.text = formatPhoneNumber(rawPhone);
+            
             emailCtrl.text = guide['guides_email'] ?? '';
             facebookCtrl.text = guide['guides_facebook'] ?? '';
             isLoading = false;
@@ -67,7 +84,6 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
   }
 
  Future<void> deleteGuide() async {
-  // เรียกใช้งาน Dialog ดีไซน์ใหม่ที่คุณเตรียมไว้
   final confirm = await showDialog<bool>(
     context: context,
     builder: (ctx) => Dialog(
@@ -98,7 +114,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx, false), // ใช้ ctx ของ Dialog
+                    onPressed: () => Navigator.pop(ctx, false), 
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(
                         color: Color(0xFFE26A45),
@@ -120,7 +136,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true), // ใช้ ctx ของ Dialog
+                    onPressed: () => Navigator.pop(ctx, true), 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF7AA7EC),
                       elevation: 0,
@@ -145,7 +161,6 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
     ),
   );
 
-  // ส่วนการทำงานหลังจากปิด Dialog (เหมือนเดิม)
   if (confirm != true) return;
   setState(() => isSubmitting = true);
 
@@ -168,7 +183,6 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
 
   @override
   Widget build(BuildContext context) {
-    // ปรับสไตล์ของกล่องข้อความให้อ่านง่าย เหมาะสำหรับโหมดดูอย่างเดียว (Read-only)
     final inputDecoration = const InputDecoration(
       border: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(18)),
@@ -179,7 +193,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
         borderSide: BorderSide(color: Color(0xFFE0E0E0)),
       ),
       filled: true,
-      fillColor: Color(0xFFF5F5F5), // เปลี่ยนสีพื้นหลังเป็นเทาอ่อนเพื่อให้รู้ว่าพิมพ์ไม่ได้
+      fillColor: Color(0xFFF5F5F5), 
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
 
@@ -224,32 +238,32 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   const SizedBox(height: 14),
 
                   Align(
-                        alignment: Alignment.centerRight,
-                        child: OutlinedButton(
-                          onPressed: isSubmitting ? null : deleteGuide,
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: Color(0xFFE57373),
-                              width: 1.2,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 8,
-                            ),
-                          ),
-                          child: const Text(
-                            "ลบบัญชี",
-                            style: TextStyle(
-                              color: Color(0xFFE57373),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton(
+                      onPressed: isSubmitting ? null : deleteGuide,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                          color: Color(0xFFE57373),
+                          width: 1.2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
                         ),
                       ),
+                      child: const Text(
+                        "ลบบัญชี",
+                        style: TextStyle(
+                          color: Color(0xFFE57373),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 15),
 
                   const Text(
@@ -260,7 +274,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   TextField(
                     controller: nameCtrl, 
                     decoration: inputDecoration,
-                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
+                    readOnly: true, 
                   ),
                   const SizedBox(height: 24),
 
@@ -272,7 +286,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   TextField(
                     controller: phoneCtrl,
                     decoration: inputDecoration,
-                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
+                    readOnly: true, 
                   ),
                   const SizedBox(height: 24),
 
@@ -284,7 +298,7 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   TextField(
                     controller: emailCtrl,
                     decoration: inputDecoration,
-                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
+                    readOnly: true, 
                   ),
                   const SizedBox(height: 24),
 
@@ -296,11 +310,10 @@ class _EditProfileGuidePageState extends State<EditProfileGuidePage> {
                   TextField(
                     controller: facebookCtrl,
                     decoration: inputDecoration,
-                    readOnly: true, // ตั้งค่าให้อ่านได้อย่างเดียว
+                    readOnly: true, 
                   ),
                   const SizedBox(height: 45),
 
-                  // เปลี่ยนจากปุ่มยืนยันอัปเดตข้อมูล เป็นปุ่ม "ย้อนกลับ"
                   Center(
                     child: SizedBox(
                       width: 160,

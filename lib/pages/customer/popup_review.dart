@@ -244,7 +244,7 @@ class _PopupReviewState extends State<PopupReview> {
     );
   }
 
-  /// LOGIC & FUNCTIONS ประสานงานส่งข้อมูลแยก 2 Endpoints
+
   /// LOGIC & FUNCTIONS ประสานงานส่งข้อมูลแยก 2 Endpoints
   Future<void> _submitReviewData() async {
     print("submit button clicked (Split Endpoints)");
@@ -255,7 +255,7 @@ class _PopupReviewState extends State<PopupReview> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Booking ID ไม่ถูกต้อง'),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.black,
         ),
       );
       return;
@@ -266,7 +266,7 @@ class _PopupReviewState extends State<PopupReview> {
     final String placeComment = _attractionController.text.trim();
     final String guideComment = _guideController.text.trim();
 
-    // 🟢 เพิ่มเงื่อนไขตรวจสอบ: ต้องให้ดาวและเขียนคอมเมนต์ให้ครบทั้งหมด
+    // เพิ่มเงื่อนไขตรวจสอบ: ต้องให้ดาวและเขียนคอมเมนต์ให้ครบทั้งหมด
     if (placeStars == 0 || guideStars == 0 || placeComment.isEmpty || guideComment.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -370,7 +370,7 @@ class _PopupReviewState extends State<PopupReview> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$e'.replaceAll('Exception: ', '')),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.black,
         ),
       );
     } finally {

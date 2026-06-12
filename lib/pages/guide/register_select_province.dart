@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:guide_finder_application/Modeldata/guide_model.dart';
 import 'package:guide_finder_application/Modeldata/provinces.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
@@ -21,9 +23,10 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
   late GuideRegistrationModel data;
   String? selectedProvince;
 
-  // Controller สำหรับ input
   final TextEditingController maxPeopleController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
+
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -41,12 +44,11 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xfffcfcfc), // ปรับพื้นหลังให้ออกขาวนวลแบบในรูป
-     appBar: AppBar(
+      backgroundColor: const Color(0xfffcfcfc),
+      appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
-        automaticallyImplyLeading: false, // ป้องกันไม่ให้ Flutter ใส่ปุ่มย้อนกลับให้อัตโนมัติ
-
+        automaticallyImplyLeading: false,
         title: ShaderMask(
           shaderCallback: (bounds) {
             return const LinearGradient(
@@ -57,7 +59,6 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
               ],
             ).createShader(bounds);
           },
-
           child: const Text(
             'GuideFinderApp',
             style: TextStyle(
@@ -68,134 +69,136 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 35),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 50),
-            
-            // หัวข้อหน้า "ลงทะเบียน"
-            const Center(
-              child: Text(
-                'ลงทะเบียน',
+      // ✅ ใช้ SafeArea ครอบเพื่อป้องกัน UI บดบังกับแถบสถานะหรือรอยบากของหน้าจอ
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(
+                child: Text(
+                  'ลงทะเบียน',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5A5A5A),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              // ---------------- ส่วนเลือกจังหวัด ----------------
+              const Text(
+                'เลือกจังหวัดที่ให้บริการ',
                 style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF9E9E9E),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildProvinceDropdown(),
+              
+              const SizedBox(height: 40),
+              const Divider(color: Color(0xFFEAEAEA), thickness: 1),
+              const SizedBox(height: 30),
+
+              // ---------------- ส่วนอัตราค่าบริการ ----------------
+              const Text(
+                'อัตราค่าบริการในจังหวัดที่ให้บริการ',
+                style: TextStyle(
                   color: Color(0xFF5A5A5A),
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-            const SizedBox(height: 50),
+              const SizedBox(height: 24),
 
-            // ---------------- Dropdown จังหวัด ----------------
-            const Text(
-              'เลือกจังหวัดที่ให้บริการ',
-              style: TextStyle(
-                color: Color(0xFF9E9E9E),
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 10),
-            
-            // ตกแต่ง Dropdown Container ให้ลอยและขอบมนตามภาพ
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  hint: const Text(
-                    'เลือกจังหวัด',
-                    style: TextStyle(color: Color(0xFF7E7E7E)),
-                  ),
-                  value: selectedProvince,
-                  icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF5A5A5A), size: 30),
-                  items: thaiProvinces.map((p) {
-                    return DropdownMenuItem(
-                      value: p,
-                      child: Text(p, style: const TextStyle(color: Color(0xFF5A5A5A))),
-                    );
-                  }).toList(),
-                  onChanged: (val) {
-                    setState(() {
-                      selectedProvince = val;
-                    });
-                  },
+              // ใช้ Container ห่อหุ้มฟอร์มกรอกตัวเลขเพื่อให้ดูเป็นสัดส่วน
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFEFEFEF)),
                 ),
-              ),
-            ),
-            const SizedBox(height: 45),
-
-            // หัวข้ออัตราค่าบริการ
-            const Text(
-              'อัตราค่าบริการจังหวัดที่ให้บริการ',
-              style: TextStyle(
-                color: Color(0xFF9E9E9E),
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 25),
-
-            // ---------------- Max People ----------------
-            _buildNumberField(
-              label: 'รองรับได้กี่คนสูงสุด (คน)',
-              controller: maxPeopleController,
-            ),
-            const SizedBox(height: 20),
-
-            // ---------------- Price ----------------
-            _buildNumberField(
-              label: 'ราคา/วัน/คน',
-              controller: priceController,
-            ),
-            const SizedBox(height: 80),
-
-            // ---------------- ปุ่มสมัครสมาชิก ----------------
-            Center(
-              child: SizedBox(
-                width: 170,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF82B1EF), // สีฟ้าพาสเทลตามรูปดีไซน์
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15), // ความโค้งมนของปุ่ม
+                child: Column(
+                  children: [
+                    _buildNumberField(
+                      label: 'รองรับได้สูงสุด (คน)',
+                      controller: maxPeopleController,
                     ),
-                  ),
-                  child: const Text(
-                    'สมัครสมาชิก',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(color: Color(0xFFF5F5F5)),
                     ),
-                  ),
+                    _buildNumberField(
+                      label: 'ราคา / วัน / คน (บาท)',
+                      controller: priceController,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 40),
-          ],
+              
+              const SizedBox(height: 60),
+
+              // ---------------- ปุ่มสมัครสมาชิก ----------------
+              _buildSubmitButton(),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
   }
 
   // ======================================================
-  // Input Number Field แบบมนกลมขอบบาง (ตามรูปภาพ)
+  // ส่วนประกอบ UI ย่อย (Sub-Widgets) เพื่อความระเบียบของโค้ด
   // ======================================================
+
+  // Dropdown สำหรับเลือกจังหวัด
+  Widget _buildProvinceDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDCDCDC), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isExpanded: true,
+          hint: const Text(
+            'คลิกเพื่อเลือกจังหวัด',
+            style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 15),
+          ),
+          value: selectedProvince,
+          icon: const Icon(Icons.arrow_drop_down_circle_outlined, color: Color(0xFF82B1EF), size: 24),
+          items: thaiProvinces.map((p) {
+            return DropdownMenuItem(
+              value: p,
+              child: Text(p, style: const TextStyle(color: Color(0xFF5A5A5A), fontSize: 15)),
+            );
+          }).toList(),
+          onChanged: _isSubmitting ? null : (val) {
+            setState(() {
+              selectedProvince = val;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  // Input Number Field (ปรับระยะเยื้องด้วย Row และ Padding)
   Widget _buildNumberField({
     required String label,
     required TextEditingController controller,
@@ -213,24 +216,28 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
           ),
         ),
         SizedBox(
-          width: 100,
+          width: 110, // ปรับให้กว้างขึ้นเล็กน้อยเพื่อความสบายตาในการพิมพ์
           height: 45,
           child: TextField(
             controller: controller,
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF5A5A5A)),
+            readOnly: _isSubmitting,
+            style: const TextStyle(color: Color(0xFF5A5A5A), fontWeight: FontWeight.w500),
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(horizontal: 10),
               filled: true,
-              fillColor: Colors.white,
-              // ปรับขอบให้มนเป็นวงรีรูปแคปซูลตามภาพ UI
+              fillColor: const Color(0xFFF9F9F9), // เปลี่ยนสีพื้นหลังอินพุตให้อมเทาตัดกับตู้คอนเทนเนอร์ขาว
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(25),
-                borderSide: const BorderSide(color: Color(0xFFDCDCDC), width: 1),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE0E0E0), width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(25),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: Color(0xFF82B1EF), width: 1.5),
               ),
             ),
@@ -240,22 +247,67 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
     );
   }
 
+  // ปุ่มส่งข้อมูลสมัครสมาชิก
+  Widget _buildSubmitButton() {
+    return Center(
+      child: SizedBox(
+        width: double.infinity, // ปรับขยายเต็มความกว้าง (ลบระยะ Padding ด้านข้างแล้ว) เพื่อความโมเดิร์น
+        height: 52,
+        child: ElevatedButton(
+          onPressed: _isSubmitting ? null : _handleRegister,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF82B1EF),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                )
+              : const Text(
+                  'สมัครสมาชิก',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   // ======================================================
-  // Logic & API Call ฟังก์ชันเดิมทั้งหมด
+  // Logic & API Call (คงเดิมตามระบบดักสิทธิ์ของคุณ)
   // ======================================================
   Future<void> _handleRegister() async {
-    if (selectedProvince == null ||
-        maxPeopleController.text.trim().isEmpty ||
-        priceController.text.trim().isEmpty) {
+    final maxCusText = maxPeopleController.text.trim();
+    final priceText = priceController.text.trim();
+
+    if (selectedProvince == null || maxCusText.isEmpty || priceText.isEmpty) {
       _showErrorSnackBar('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    final int? maxCus = int.tryParse(maxCusText);
+    final int? price = int.tryParse(priceText);
+
+    if (maxCus == null || maxCus <= 0) {
+      _showErrorSnackBar('จำนวนคนสูงสุดต้องมีค่ามากกว่า 0 คนขึ้นไป');
+      return;
+    }
+
+    if (price == null || price <= 0) {
+      _showErrorSnackBar('อัตราค่าบริการต้องมากกว่า 0 บาทขึ้นไป');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
 
     try {
       final uri = Uri.parse(ApiEndpoints.registerGuide);
@@ -269,8 +321,8 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
         'guides_facebook': data.guides_facebook ?? "",
         'guides_language': data.guides_language ?? "",
         'guides_province': selectedProvince!,
-        'guides_maxcus': maxPeopleController.text.trim(),
-        'guides_pricepercusperday': priceController.text.trim(),
+        'guides_maxcus': maxCus.toString(),
+        'guides_pricepercusperday': price.toString(),
       });
 
       if (data.file_guides_imageprofile != null) {
@@ -285,7 +337,6 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
       }
 
       final response = await http.Response.fromStream(await request.send());
-      if (mounted) Navigator.pop(context);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showSuccessDialog();
@@ -293,8 +344,11 @@ class _RegisterGuidePageState extends State<RegisterGuidePage> {
         _showErrorSnackBar('เกิดข้อผิดพลาด: ${response.statusCode}');
       }
     } catch (e) {
-      if (mounted) Navigator.pop(context);
       _showErrorSnackBar('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 

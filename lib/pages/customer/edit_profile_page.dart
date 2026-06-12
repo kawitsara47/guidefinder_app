@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // สำหรับเรียกใช้งาน TextInputFormatter
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,31 @@ class EditProfilePage extends StatefulWidget {
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
+}
+
+// ✅ คลาสจัดฟอร์แมตเบอร์โทรศัพท์แบบเสถียร (0xx-xxx-xxxx) ล้างค่าแล้วจัดโครงสร้างใหม่หมดตอนพิมพ์/ลบ
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
+    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+      }
+      formatted += text[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
@@ -52,7 +78,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   void showMessage(String msg) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  // ✅ ฟังก์ชันช่วยแปลงข้อมูลเบอร์โทรศัพท์ดิบจาก API ให้มีขีดคั่นเมื่อนำมาแสดงผลในช่องพิมพ์ครั้งแรก
+  String formatPhoneNumber(String phone) {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    
+    if (cleanPhone.length >= 10) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6, 10)}";
+    } else if (cleanPhone.length > 3 && cleanPhone.length <= 6) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3)}";
+    } else if (cleanPhone.length > 6) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6)}";
+    }
+    return cleanPhone;
   }
 
   @override
@@ -229,6 +270,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           ),
                         ),
                       ),
+                      // บล็อกแป้นพิมพ์ชื่อ: ให้กรอกได้เฉพาะตัวอักษรไทย อังกฤษ และเว้นวรรค
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
+                      ],
                     ),
                   ),
 
@@ -249,6 +294,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
+                        hintText: "0xx-xxx-xxxx",
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
@@ -264,6 +310,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           ),
                         ),
                       ),
+                      // เรียกใช้งาน Formatter ตัวเสถียร
+                      inputFormatters: [
+                        ThaiPhoneInputFormatter(),
+                      ],
                     ),
                   ),
 
@@ -282,7 +332,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     height: 48,
                     child: TextField(
                       controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
+                        hintText: "example@gmail.com",
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
                         enabledBorder: OutlineInputBorder(
@@ -298,6 +350,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           ),
                         ),
                       ),
+                      // บล็อกแป้นพิมพ์อีเมล: ป้องกันไม่ให้มีช่องว่างเด็ดขาด
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                      ],
                     ),
                   ),
 
@@ -313,10 +369,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
                   SizedBox(
-                    height: 52, // ปรับความสูงเล็กน้อยเพื่อให้รองรับความสูงของไอคอนเปิดปิดตาได้สวยงามขึ้น
+                    height: 52,
                     child: TextField(
                       controller: passwordCtrl,
-                      obscureText: _obscurePassword, // ผูกกับตัวแปรควบคุมรหัสผ่าน
+                      obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
@@ -361,10 +417,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ),
                   ),
                   SizedBox(
-                    height: 52, // ปรับความสูงให้สมดุลเช่นเดียวกัน
+                    height: 52,
                     child: TextField(
                       controller: confirmCtrl,
-                      obscureText: _obscureConfirmPassword, // ผูกกับตัวแปรควบคุมยืนยันรหัสผ่าน
+                      obscureText: _obscureConfirmPassword,
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: const Color(0xFFFAFAFA),
@@ -447,9 +503,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body)['data'];
         setState(() {
-          nameCtrl.text = data['cus_name'] ?? '';
-          phoneCtrl.text = data['cus_phonenumber'] ?? '';
-          emailCtrl.text = data['cus_email'] ?? '';
+          nameCtrl.text = (data['cus_name'] ?? '').toString().trim();
+          
+          // ✅ ล้างช่องว่างที่แฝงมา และสั่งแปลงเบอร์โทรศัพท์ให้มีขีดคั่นก่อนนำเข้า Controller
+          String rawPhone = (data['cus_phonenumber'] ?? '').toString().trim();
+          phoneCtrl.text = formatPhoneNumber(rawPhone);
+
+          emailCtrl.text = (data['cus_email'] ?? '').toString().trim();
           imageUrl = data['cus_imageprofile'];
           loading = false;
         });
@@ -462,10 +522,33 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> updateProfile() async {
-    if (nameCtrl.text.isEmpty ||
-        phoneCtrl.text.isEmpty ||
-        emailCtrl.text.isEmpty) {
+    final name = nameCtrl.text.trim();
+    final rawPhone = phoneCtrl.text.trim();
+    final email = emailCtrl.text.trim();
+
+    if (name.isEmpty || rawPhone.isEmpty || email.isEmpty) {
       showMessage("กรุณากรอกข้อมูล ชื่อ เบอร์โทร และอีเมลให้ครบถ้วน");
+      return;
+    }
+
+    // ตรวจเช็กรูปแบบชื่อจริง นามสกุล (ห้ามมีเลข)
+    final namePattern = RegExp(r'^[a-zA-Zก-์\s]+$');
+    if (!namePattern.hasMatch(name)) {
+      showMessage("ชื่อจริง นามสกุล ต้องเป็นตัวอักษรเท่านั้น");
+      return;
+    }
+
+    // ตรวจสอบเบอร์โทรต้องมีตัวเลขดิบครบ 10 หลักพอดี
+    final cleanPhone = rawPhone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length != 10) {
+      showMessage("กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก");
+      return;
+    }
+
+    // ดักตรวจรูปแบบอีเมล ให้ยอมรับเฉพาะ @gmail.com เท่านั้น
+    final gmailPattern = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailPattern.hasMatch(email.toLowerCase())) {
+      showMessage("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
       return;
     }
 
@@ -488,11 +571,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
         Uri.parse(ApiEndpoints.updateCustomerProfile(widget.userId)),
       );
 
-      req.fields['cus_name'] = nameCtrl.text;
-      req.fields['cus_phonenumber'] = phoneCtrl.text;
-      req.fields['cus_email'] = emailCtrl.text;
+      req.fields['cus_name'] = name;
+      req.fields['cus_phonenumber'] = cleanPhone; // ส่งตัวเลขดิบ 10 หลักไม่มีขีดเข้าเซิร์ฟเวอร์
+      req.fields['cus_email'] = email.toLowerCase();
 
-      // ✅ แก้ไขจุดที่ 1: ส่งทั้ง password และ confirm_password ไปให้ Backend เช็คด้วย
       if (passwordCtrl.text.isNotEmpty) {
         req.fields['cus_password'] = passwordCtrl.text;
         req.fields['confirm_password'] = confirmCtrl.text; 
@@ -518,7 +600,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
         confirmCtrl.clear();
         fetchUser();
       } else {
-        // ✅ แก้ไขจุดที่ 2: ดึงข้อความแจ้งเตือนจริงจาก Backend มาแสดงผล
         String errorMessage = "แก้ไขโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
         try {
           final data = jsonDecode(response.body);
@@ -590,28 +671,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           style: TextStyle(
                             color: Color(0xFFE26A45),
                             fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(dialogContext, true);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7AA7EC),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, true);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7AA7EC),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        "ตกลง",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                        child: const Text(
+                          "ตกลง",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
@@ -669,7 +750,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   } catch (e) {
     print("DELETE ERROR : $e");
-
     showMessage("เกิดข้อผิดพลาด: $e");
   }
 }

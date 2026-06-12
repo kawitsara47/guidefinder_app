@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:http/http.dart' as http;
 import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/Modeldata/session.dart';
@@ -12,6 +13,28 @@ class EditProfileSuperAdminScreen extends StatefulWidget {
       _EditProfileSuperAdminScreenState();
 }
 
+// ✅ คลาสจัดฟอร์แมตเบอร์โทรศัพท์แบบเสถียร (ล้างค่าแล้วจัดฟอร์แมตใหม่ทุกครั้ง)
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
+    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+      }
+      formatted += text[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
 class _EditProfileSuperAdminScreenState
     extends State<EditProfileSuperAdminScreen> {
   final fullNameController = TextEditingController();
@@ -20,10 +43,9 @@ class _EditProfileSuperAdminScreenState
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
-  bool isLoading = true; // เริ่มต้นเป็น true เพื่อรอโหลดข้อมูลเก่า
-  bool isSubmitting = false; // ใช้คุมสถานะตอนกดปุ่มยืนยัน
+  bool isLoading = true; 
+  bool isSubmitting = false; 
 
-  // ตัวแปรควบคุมการเปิด/ปิดตาของช่องรหัสผ่านและยืนยันรหัสผ่าน
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -50,6 +72,15 @@ class _EditProfileSuperAdminScreenState
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // ฟังก์ชันแปลงเบอร์โทรจาก API ให้มีขีดตอนโหลดข้อมูลมาแสดงครั้งแรก
+  String formatPhoneNumber(String phone) {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length == 10) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6)}";
+    }
+    return phone;
+  }
+
   Future<void> loadProfile() async {
     try {
       final userId = await Session.getUserId();
@@ -68,9 +99,12 @@ class _EditProfileSuperAdminScreenState
         if (mounted) {
           setState(() {
             fullNameController.text = admin["admin_name"] ?? "";
-            phoneController.text = admin["admin_phonenumber"] ?? "";
+            
+            String rawPhone = admin["admin_phonenumber"] ?? "";
+            phoneController.text = formatPhoneNumber(rawPhone);
+
             emailController.text = admin["admin_email"] ?? "";
-            isLoading = false; // โหลดเสร็จแล้ว ปิดหน้าจอโหลด
+            isLoading = false; 
           });
         }
       } else {
@@ -82,10 +116,26 @@ class _EditProfileSuperAdminScreenState
   }
 
   Future<void> updateProfile() async {
-    if (fullNameController.text.trim().isEmpty ||
-        phoneController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty) {
+    final name = fullNameController.text.trim();
+    final rawPhone = phoneController.text.trim();
+    final email = emailController.text.trim();
+
+    if (name.isEmpty || rawPhone.isEmpty || email.isEmpty) {
       showMessage("กรุณากรอกข้อมูลให้ครบ");
+      return;
+    }
+
+    // เพิ่มการตรวจสอบอีเมล ให้ใช้เฉพาะ @gmail.com เท่านั้น และห้ามพิมพ์อะไรต่อท้าย
+    final gmailRegex = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailRegex.hasMatch(email)) {
+      showMessage("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
+      return;
+    }
+
+    // เอาขีด (-) ออกชั่วคราวเพื่อตรวจสอบความยาว 10 หลัก
+    final cleanPhone = rawPhone.replaceAll('-', '');
+    if (cleanPhone.length != 10) {
+      showMessage("กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก");
       return;
     }
 
@@ -100,9 +150,9 @@ class _EditProfileSuperAdminScreenState
     try {
       final userId = await Session.getUserId();
       final Map<String, dynamic> body = {
-        "admin_name": fullNameController.text.trim(),
-        "admin_phonenumber": phoneController.text.trim(),
-        "admin_email": emailController.text.trim(),
+        "admin_name": name,
+        "admin_phonenumber": cleanPhone, 
+        "admin_email": email.toLowerCase(), // บันทึกเป็นตัวพิมพ์เล็กทั้งหมด
       };
 
       if (passwordController.text.isNotEmpty) {
@@ -133,13 +183,13 @@ class _EditProfileSuperAdminScreenState
 
   @override
   Widget build(BuildContext context) {
-    // ปรับสไตล์ช่องพิมพ์ให้สามารถส่ง suffixIcon เข้ามาแปะทางขวาได้
-    InputDecoration inputDecoration({Widget? suffixIcon}) {
+    InputDecoration inputDecoration({Widget? suffixIcon, String? hintText}) {
       return InputDecoration(
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        suffixIcon: suffixIcon, // นำไอคอนรูปตามาใส่ตรงนี้
+        suffixIcon: suffixIcon, 
+        hintText: hintText, 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: Colors.grey.shade300),
@@ -199,6 +249,10 @@ class _EditProfileSuperAdminScreenState
                   TextField(
                     controller: fullNameController,
                     decoration: inputDecoration(),
+                    // บล็อกแป้นพิมพ์: ให้ผู้ใช้พิมพ์ได้เฉพาะตัวอักษรไทย อังกฤษ และเคาะเว้นวรรคได้
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
+                    ],
                   ),
                   const SizedBox(height: 24),
 
@@ -208,7 +262,11 @@ class _EditProfileSuperAdminScreenState
                   TextField(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: inputDecoration(),
+                    decoration: inputDecoration(hintText: "0xx-xxx-xxxx"),
+                    // ✅ ปรับเปลี่ยนมาใช้ ThaiPhoneInputFormatter ตัวเดียวจบ ไม่เอ๋อแน่นอน
+                    inputFormatters: [
+                      ThaiPhoneInputFormatter(),
+                    ],
                   ),
                   const SizedBox(height: 24),
 
@@ -218,7 +276,11 @@ class _EditProfileSuperAdminScreenState
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: inputDecoration(),
+                    decoration: inputDecoration(hintText: "example@gmail.com"),
+                    // บล็อกแป้นพิมพ์: ป้องกันไม่ให้ผู้ใช้เผลอกดเว้นวรรค (Space) ในช่องอีเมล
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    ],
                   ),
                   const SizedBox(height: 24),
 
@@ -227,7 +289,7 @@ class _EditProfileSuperAdminScreenState
                   const SizedBox(height: 10),
                   TextField(
                     controller: passwordController,
-                    obscureText: _obscurePassword, // ผูกกับสถานะซ่อนรหัสผ่าน
+                    obscureText: _obscurePassword, 
                     decoration: inputDecoration(
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -251,7 +313,7 @@ class _EditProfileSuperAdminScreenState
                   const SizedBox(height: 10),
                   TextField(
                     controller: confirmPasswordController,
-                    obscureText: _obscureConfirmPassword, // ผูกกับสถานะซ่อนยืนยันรหัสผ่าน
+                    obscureText: _obscureConfirmPassword, 
                     decoration: inputDecoration(
                       suffixIcon: IconButton(
                         icon: Icon(

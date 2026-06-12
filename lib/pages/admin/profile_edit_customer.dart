@@ -42,6 +42,19 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // ฟังก์ชันสำหรับใส่ขีดให้เบอร์โทรศัพท์ (รองรับเบอร์มือถือไทย 10 หลัก)
+  String formatPhoneNumber(String phone) {
+    // ลบตัวอักษรหรือช่องว่างที่ไม่ใช่ตัวเลขออกก่อน
+    String cleaned = phone.replaceAll(RegExp(r'\D'), '');
+    
+    if (cleaned.length == 10) {
+      // ฟอร์แมตเป็น XXX-XXX-XXXX
+      return "${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}";
+    }
+    
+    return phone; // ถ้าหลักไม่ครบให้คืนค่าเดิมไปก่อน
+  }
+
   Future<void> fetchUser() async {
     try {
       final res = await http.get(
@@ -53,7 +66,11 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
         if (mounted) {
           setState(() {
             nameCtrl.text = data['cus_name'] ?? '';
-            phoneCtrl.text = data['cus_phonenumber'] ?? '';
+            
+            // นำเบอร์โทรมาใส่ฟอร์แมตขีดก่อนเซ็ตเข้า Controller
+            String rawPhone = data['cus_phonenumber'] ?? '';
+            phoneCtrl.text = formatPhoneNumber(rawPhone);
+            
             emailCtrl.text = data['cus_email'] ?? '';
             isLoading = false; 
           });
@@ -223,7 +240,7 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                     children: [
                       const Center(
                         child: Text(
-                          "ข้อมูลโปรไฟล์ลูกค้า", // เปลี่ยนหัวข้อเรื่องเรียบร้อย
+                          "ข้อมูลโปรไฟล์ลูกค้า",
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w500,
@@ -272,10 +289,10 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: nameCtrl,
-                    readOnly: true, // ตั้งค่าเป็น Read-only
+                    readOnly: true,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
+                      fillColor: const Color(0xFFF5F5F5),
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
@@ -291,10 +308,10 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: phoneCtrl,
-                    readOnly: true, // ตั้งค่าเป็น Read-only
+                    readOnly: true, // ยังคงเป็น Read-only เหมือนเดิม
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
+                      fillColor: const Color(0xFFF5F5F5),
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
@@ -310,17 +327,16 @@ class _ProfileEditScreenState extends State<ProfileEditCustomer> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: emailCtrl,
-                    readOnly: true, // ตั้งค่าเป็น Read-only
+                    readOnly: true,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFFF5F5F5), // ปรับพื้นหลังให้ออกเทาอ่อน
+                      fillColor: const Color(0xFFF5F5F5),
                       enabledBorder: borderStyle,
                       focusedBorder: borderStyle,
                     ),
                   ),
                   const SizedBox(height: 45),
                   
-                  // เปลี่ยนจากปุ่ม "ยืนยัน" เป็นปุ่ม "ย้อนกลับ" แทน
                   SizedBox(
                     width: 160,
                     height: 46,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:http/http.dart' as http;
 import 'package:guide_finder_application/config/apiendpoint.dart';
 
@@ -16,7 +17,6 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
   final phoneController = TextEditingController();
   final emailController = TextEditingController();
 
-  // ✅ เพิ่มตัวแปรเพื่อเก็บสิทธิ์ (Role) เดิมที่ได้จากดึงข้อมูลมา
   String currentRole = ""; 
   bool isLoading = true; 
   bool isSubmitting = false;
@@ -40,6 +40,15 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // ฟังก์ชันแปลงเบอร์โทรจาก API ให้มีขีดตอนโหลดข้อมูลมาแสดงครั้งแรก
+  String formatPhoneNumber(String phone) {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length == 10) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6)}";
+    }
+    return phone;
+  }
+
   Future<void> loadAdmin() async {
     try {
       final response = await http.get(
@@ -50,9 +59,11 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
         if (mounted) {
           setState(() {
             nameController.text = admin["admin_name"] ?? "";
-            phoneController.text = admin["admin_phonenumber"] ?? "";
+            // ดักแปลงเบอร์โทรให้มีขีด (-) ก่อนนำไปใส่ใน Controller
+            String rawPhone = admin["admin_phonenumber"] ?? "";
+            phoneController.text = formatPhoneNumber(rawPhone);
+            
             emailController.text = admin["admin_email"] ?? "";
-            // ✅ บันทึกสิทธิ์ของแอดมินเก็บไว้ในตัวแปร
             currentRole = admin["admin_role"] ?? ""; 
             isLoading = false; 
           });
@@ -67,11 +78,27 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
 
   Future<void> updateProfile() async {
     final name = nameController.text.trim();
-    final phone = phoneController.text.trim();
+    final rawPhone = phoneController.text.trim();
     final email = emailController.text.trim();
 
-    if (name.isEmpty || phone.isEmpty || email.isEmpty) {
+    if (name.isEmpty || rawPhone.isEmpty || email.isEmpty) {
       showMessage("กรุณากรอกข้อมูลให้ครบ");
+      return;
+    }
+
+    // ✅ เปลี่ยนแปลงการตรวจสอบอีเมล ให้รองรับเฉพาะ @gmail.com เท่านั้น และห้ามมีอะไรต่อท้าย
+    // ตัวอย่างผ่าน: test@gmail.com
+    // ตัวอย่างไม่ผ่าน: test@hotmail.com, test@gmail.com.th, test@gmail.co
+    final gmailRegex = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailRegex.hasMatch(email)) {
+      showMessage("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
+      return;
+    }
+
+    // เอาขีด (-) ออกก่อนเช็คความยาว และก่อนส่งไปหลังบ้าน (ให้เหลือแต่ตัวเลข 10 หลัก)
+    final cleanPhone = rawPhone.replaceAll('-', '');
+    if (cleanPhone.length != 10) {
+      showMessage("กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก");
       return;
     }
 
@@ -82,9 +109,9 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "admin_name": name,
-          "admin_phonenumber": phone,
+          "admin_phonenumber": cleanPhone, 
           "admin_email": email,
-          "admin_role": currentRole, // ✅ แนบ admin_role กลับไปให้ Backend ด้วย
+          "admin_role": currentRole, 
         }),
       );
 
@@ -249,6 +276,10 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                   TextField(
                     controller: nameController,
                     decoration: inputDecoration,
+                    // พิมพ์ได้เฉพาะตัวอักษรไทย อังกฤษ และเคาะเว้นวรรคได้
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
+                    ],
                   ),
                   const SizedBox(height: 24),
 
@@ -257,7 +288,15 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                   TextField(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: inputDecoration,
+                    decoration: inputDecoration.copyWith(
+                      hintText: "0xx-xxx-xxxx",
+                    ),
+                    // ใส่ inputFormatters เพื่อดักจับตอนพิมพ์ให้ขึ้นขีดอัตโนมัติ
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly, // รับเฉพาะตัวเลข
+                      LengthLimitingTextInputFormatter(10), // จำกัดความยาวไม่เกิน 10 ตัวเลข
+                      _PhoneNumberFormatter(), // ตัวจัดฟอร์แมตขีด (Custom ด้านล่าง)
+                    ],
                   ),
                   const SizedBox(height: 24),
 
@@ -266,7 +305,13 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: inputDecoration,
+                    decoration: inputDecoration.copyWith(
+                      hintText: "example@gmail.com", // ✅ เปลี่ยน Hint text นำสายตา
+                    ),
+                    // ป้องกันไม่ให้เผลอกดเว้นวรรคในช่องอีเมล
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    ],
                   ),
                   const SizedBox(height: 35),
 
@@ -294,6 +339,35 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+// คลาสสำหรับช่วยจัดฟอร์แมตใส่ขีดระหว่างพิมพ์ (0xx-xxx-xxxx)
+class _PhoneNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = newValue.text;
+
+    if (newValue.selection.baseOffset == 0) {
+      return newValue;
+    }
+
+    final buffer = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      buffer.write(text[i]);
+      final nonZeroIndex = i + 1;
+      if (nonZeroIndex == 3 && text.length > 3) {
+        buffer.write('-');
+      } else if (nonZeroIndex == 6 && text.length > 6) {
+        buffer.write('-');
+      }
+    }
+
+    final string = buffer.toString();
+    return newValue.copyWith(
+      text: string,
+      selection: TextSelection.collapsed(offset: string.length),
     );
   }
 }

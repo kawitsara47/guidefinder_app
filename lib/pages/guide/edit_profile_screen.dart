@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:guide_finder_application/Modeldata/session.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/pages/register/login.dart';
@@ -14,6 +15,40 @@ class EditProfileScreen extends StatefulWidget {
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (text.length > 10) text = text.substring(0, 10);
+
+    String formatted = '';
+    int selectionOffset = newValue.selection.end;
+    int selectionCount = 0;
+
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+        if (i < selectionOffset - selectionCount) {
+          selectionCount++;
+        }
+      }
+      formatted += text[i];
+    }
+
+    int targetOffset = newValue.selection.end + (formatted.length - newValue.text.length);
+    if (targetOffset < 0) targetOffset = 0;
+    if (targetOffset > formatted.length) targetOffset = formatted.length;
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: targetOffset),
+    );
+  }
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
@@ -53,21 +88,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  // ✅ ปรับดีไซน์ให้เป็นแถบสีดำเต็มขอบ เหมือนในรูปหน้าสมัครสมาชิกเป๊ะๆ
   void showMsg(String msg) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).clearSnackBars(); // เคลียร์บาร์เก่าออกก่อน
-
+    ScaffoldMessenger.of(context).clearSnackBars(); 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           msg,
-          style: const TextStyle(
-            fontSize: 15, 
-            color: Colors.white, 
-            fontWeight: FontWeight.w400, 
-          ),
+          style: const TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.w400),
         ),
         backgroundColor: Colors.black, 
         behavior: SnackBarBehavior.fixed, 
@@ -76,32 +105,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
- 
+  String formatPhoneNumber(String phone) {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    
+    if (cleanPhone.length >= 10) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6, 10)}";
+    } else if (cleanPhone.length > 3 && cleanPhone.length <= 6) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3)}";
+    } else if (cleanPhone.length > 6) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6)}";
+    }
+    return cleanPhone;
+  }
+
   Future<void> updateGuideProfile() async {
-    if (nameCtrl.text.trim().isEmpty) {
-      showMsg('กรุณากรอกข้อมูลให้ครบ'); // หรือ 'กรุณากรอกข้อมูล: ชื่อจริง นามสกุล'
-      return;
-    }
-    if (phoneCtrl.text.trim().isEmpty) {
-      showMsg('กรุณากรอกข้อมูลให้ครบ');
-      return;
-    }
-    if (emailCtrl.text.trim().isEmpty) {
-      showMsg('กรุณากรอกข้อมูลให้ครบ');
-      return;
-    }
-    if (facebookCtrl.text.trim().isEmpty) {
-      showMsg('กรุณากรอกข้อมูลให้ครบ');
-      return;
-    }
-    if (languageCtrl.text.trim().isEmpty) {
-      showMsg('กรุณากรอกข้อมูลให้ครบ');
+    final name = nameCtrl.text.trim();
+    final rawPhone = phoneCtrl.text.trim();
+    final email = emailCtrl.text.trim();
+    final facebook = facebookCtrl.text.trim();
+    final language = languageCtrl.text.trim();
+
+    if (name.isEmpty || rawPhone.isEmpty || email.isEmpty || facebook.isEmpty || language.isEmpty) {
+      showMsg('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
 
-    if (passCtrl.text.isNotEmpty) {
+    final namePattern = RegExp(r'^[a-zA-Zก-์\s]+$');
+    if (!namePattern.hasMatch(name)) {
+      showMsg("ชื่อจริง นามสกุล ต้องเป็นตัวอักษรเท่านั้น");
+      return;
+    }
+
+    final cleanPhone = rawPhone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length != 10) {
+      showMsg('กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก');
+      return;
+    }
+
+    final gmailPattern = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailPattern.hasMatch(email.toLowerCase())) {
+      showMsg("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
+      return;
+    }
+
+    if (passCtrl.text.isNotEmpty || confirmCtrl.text.isNotEmpty) {
       if (passCtrl.text != confirmCtrl.text) {
         showMsg('รหัสผ่านใหม่และรหัสผ่านยืนยันไม่ตรงกัน');
+        return;
+      }
+      if (passCtrl.text.length < 6) {
+        showMsg("รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร");
         return;
       }
     }
@@ -110,7 +163,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     try {
       final userId = await Session.getUserId();
-
       if (userId == 0) {
         setState(() => isSubmitting = false);
         showMsg('กรุณาล็อกอินใหม่');
@@ -122,11 +174,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Uri.parse(ApiEndpoints.updateGuideProfile(userId)),
       );
 
-      req.fields['guides_name'] = nameCtrl.text.trim();
-      req.fields['guides_phonenumber'] = phoneCtrl.text.trim();
-      req.fields['guides_email'] = emailCtrl.text.trim();
-      req.fields['guides_facebook'] = facebookCtrl.text.trim();
-      req.fields['guides_language'] = languageCtrl.text.trim();
+      req.fields['guides_name'] = name;
+      req.fields['guides_phonenumber'] = cleanPhone; 
+      req.fields['guides_email'] = email.toLowerCase();
+      req.fields['guides_facebook'] = facebook;
+      req.fields['guides_language'] = language;
 
       if (passCtrl.text.isNotEmpty) {
         req.fields['guides_password'] = passCtrl.text;
@@ -145,18 +197,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final streamedRes = await req.send();
       final res = await http.Response.fromStream(streamedRes);
 
-      if (res.statusCode == 200) {
+      if (!mounted) return;
+
+      if (res.statusCode == 200 || res.statusCode == 201) {
         showMsg("บันทึกสำเร็จ");
-        fetchGuideData();
         passCtrl.clear();
         confirmCtrl.clear();
+        fetchGuideData();
       } else {
         String serverMsg = "อัปเดตไม่สำเร็จ";
         try {
           final resData = jsonDecode(res.body);
           if (resData['message'] != null) serverMsg = resData['message'];
         } catch (_) {}
-        
         showMsg("$serverMsg (${res.statusCode})");
       }
     } catch (e) {
@@ -184,11 +237,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body)['data'];
         setState(() {
-          nameCtrl.text = data['guides_name'] ?? '';
-          phoneCtrl.text = data['guides_phonenumber'] ?? '';
-          emailCtrl.text = data['guides_email'] ?? '';
-          facebookCtrl.text = data['guides_facebook'] ?? '';
-          languageCtrl.text = data['guides_language'] ?? '';
+          nameCtrl.text = (data['guides_name'] ?? '').toString().trim();
+          String rawPhone = (data['guides_phonenumber'] ?? '').toString().trim();
+          phoneCtrl.text = formatPhoneNumber(rawPhone);
+          emailCtrl.text = (data['guides_email'] ?? '').toString().trim();
+          facebookCtrl.text = (data['guides_facebook'] ?? '').toString().trim();
+          languageCtrl.text = (data['guides_language'] ?? '').toString().trim();
           currentImageUrl = data['guides_imageprofile'];
           isPageLoading = false;
         });
@@ -205,8 +259,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> deleteGuideAccount() async {
-    final TextEditingController inputCtrl = TextEditingController();
-
     final confirm = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -216,51 +268,46 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Container(
           width: MediaQuery.of(ctx).size.width * 0.85,
           padding: const EdgeInsets.all(24.0),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text("คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
-                const SizedBox(height: 6),
-                const Text("การลบนี้ไม่สามารถย้อนกลับได้", style: TextStyle(fontSize: 14, color: Colors.grey)),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFE2574C), width: 1.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text("ยกเลิก", style: TextStyle(color: Color(0xFFE2574C), fontWeight: FontWeight.bold)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text("คุณแน่ใจหรือไม่ที่จะลบบัญชีนี้ ?", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              const Padding(padding: EdgeInsets.only(top: 6)),
+              const Text("การลบนี้ไม่สามารถย้อนกลับได้", style: TextStyle(fontSize: 14, color: Colors.grey)),
+              const Padding(padding: EdgeInsets.only(top: 24)),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE2574C), width: 1.2),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
+                      child: const Text("ยกเลิก", style: TextStyle(color: Color(0xFFE2574C), fontWeight: FontWeight.bold)),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF8CB1F3),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text("ตกลง", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                  const Padding(padding: EdgeInsets.only(left: 14)),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF8CB1F3),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
+                      child: const Text("ตกลง", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
     );
-
-    String deleteReason = inputCtrl.text.trim();
-    inputCtrl.dispose();
 
     if (confirm != true) return;
 
@@ -271,20 +318,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
+      // ✅ สั่งเปิดหน้า Loading ซ่อน Widget ทันทีหลังกดยืนยัน ป้องกันการเห็นฟอร์มและกดซ้ำ
+      setState(() {
+        _isDeleted = true;
+        isPageLoading = true; 
+      });
+
       final res = await http.delete(
         Uri.parse(ApiEndpoints.deleteGuideProfile(userId)),
         headers: {"Content-Type": "application/json", "Accept": "application/json"},
-        body: jsonEncode({"reason": deleteReason}),
+        body: jsonEncode({"reason": ""}),
       );
+
+      if (!mounted) return;
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.clear();
         await Session.logout();
+        
         if (!mounted) return;
-        setState(() => _isDeleted = true);
         Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const Login()), (route) => false);
       } else {
+        // คืนค่าฟอร์มกลับมาถ้าฝั่ง Server ลบไม่สำเร็จ
+        setState(() {
+          _isDeleted = false; 
+          isPageLoading = false; 
+        });
         String errorMsg = "ลบไม่สำเร็จ";
         try {
           final resData = jsonDecode(res.body);
@@ -293,6 +353,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         showMsg("$errorMsg (รหัส: ${res.statusCode})");
       }
     } catch (e) {
+      setState(() {
+        _isDeleted = false;
+        isPageLoading = false;
+      });
       showMsg("เกิดข้อผิดพลาดในการเชื่อมต่อ: $e");
     }
   }
@@ -312,10 +376,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         elevation: 0,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        automaticallyImplyLeading: false,
+        titleSpacing: 0,
         title: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: ShaderMask(
@@ -333,9 +398,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 25),
               child: Column(
                 children: [
-                  const SizedBox(height: 20),
-                  const Text("แก้ไขโปรไฟล์", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey)),
-                  const SizedBox(height: 25),
+                  const Padding(padding: EdgeInsets.only(top: 20)),
+                  Container(
+                    child: const Text(
+                      "แก้ไขโปรไฟล์", 
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey)
+                    ),
+                  ),
+                  const Padding(padding: EdgeInsets.only(top: 25)),
 
                   Center(
                     child: Stack(
@@ -384,17 +454,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const Padding(padding: EdgeInsets.only(top: 10)),
                   buildLabel("ชื่อจริง นามสกุล"),
-                  buildTextField(nameCtrl),
+                  buildTextField(nameCtrl, fieldType: 'name'),
+                  
                   buildLabel("เบอร์โทรศัพท์"),
-                  buildTextField(phoneCtrl),
+                  buildTextField(phoneCtrl, fieldType: 'phone'), 
+                  
                   buildLabel("อีเมล"),
-                  buildTextField(emailCtrl),
+                  buildTextField(emailCtrl, fieldType: 'email'),
+
                   buildLabel("ช่องทางติดต่อ Facebook"),
-                  buildTextField(facebookCtrl),
+                  buildTextField(facebookCtrl, fieldType: 'text'),
+
                   buildLabel("ภาษาที่สื่อสารได้"),
-                  buildTextField(languageCtrl),
+                  buildTextField(languageCtrl, fieldType: 'text'),
 
                   buildLabel("รหัสผ่าน"),
                   Padding(
@@ -426,9 +500,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 30),
+                  const Padding(padding: EdgeInsets.only(top: 30)),
 
-                  SizedBox(
+                  Container(
                     width: 160,
                     height: 45,
                     child: ElevatedButton(
@@ -443,7 +517,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           : const Text("ยืนยัน", style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
                     ),
                   ),
-                  const SizedBox(height: 50),
+                  const Padding(padding: EdgeInsets.only(top: 50)),
                 ],
               ),
             ),
@@ -460,12 +534,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget buildTextField(TextEditingController controller) {
+  Widget buildTextField(TextEditingController controller, {required String fieldType}) {
+    TextInputType keyboardType = TextInputType.text;
+    List<TextInputFormatter>? formatters;
+    String? hint;
+
+    if (fieldType == 'phone') {
+      keyboardType = TextInputType.phone;
+      hint = "0xx-xxx-xxxx";
+      formatters = [ThaiPhoneInputFormatter()];
+    } else if (fieldType == 'name') {
+      formatters = [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]'))];
+    } else if (fieldType == 'email') {
+      keyboardType = TextInputType.emailAddress;
+      hint = "example@gmail.com";
+      formatters = [FilteringTextInputFormatter.deny(RegExp(r'\s'))];
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: TextField(
         controller: controller,
-        decoration: buildInputDecoration(),
+        keyboardType: keyboardType,
+        decoration: buildInputDecoration().copyWith(
+          hintText: hint,
+        ),
+        inputFormatters: formatters,
       ),
     );
   }

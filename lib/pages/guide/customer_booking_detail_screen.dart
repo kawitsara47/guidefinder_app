@@ -4,7 +4,6 @@ import 'package:guide_finder_application/Modeldata/session.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/pages/guide/customer_booking_completed_screen.dart';
 import 'package:guide_finder_application/pages/guide/customer_booking_detail.dart';
-
 import 'package:guide_finder_application/pages/guide/customer_booking_start_trip_screen.dart';
 import 'package:guide_finder_application/pages/guide/edit_profile_screen.dart';
 import 'package:guide_finder_application/pages/register/login.dart';
@@ -24,8 +23,6 @@ class _CustomerBookingDetailScreenState
   bool isLoading = true;
   bool isUpdating = false;
   List bookings = [];
-
-  // 🔘 ตัวแปรเช็คสถานะปุ่มฟิลเตอร์ที่ถูกเลือก (หน้าปัจจุบันคือ 'รับ')
   String selectedFilter = 'รับ';
 
   @override
@@ -34,7 +31,6 @@ class _CustomerBookingDetailScreenState
     loadBookings();
   }
 
-  // ================= LOAD BOOKINGS =================
   Future<void> loadBookings() async {
     try {
       final guideId = await Session.getGuideId();
@@ -76,9 +72,9 @@ class _CustomerBookingDetailScreenState
       if (response.statusCode == 200) {
         if (!mounted) return;
 
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("เริ่มทริปสำเร็จ")));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("เริ่มทริปสำเร็จ")),
+        );
 
         Navigator.pushReplacement(
           context,
@@ -88,7 +84,6 @@ class _CustomerBookingDetailScreenState
         );
       } else {
         final data = jsonDecode(response.body);
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data["message"] ?? "เริ่มทริปไม่สำเร็จ")),
         );
@@ -104,7 +99,6 @@ class _CustomerBookingDetailScreenState
     }
   }
 
-  // ================= FORMAT DATE =================
   String formatDate(String? date) {
     if (date == null || date.isEmpty) {
       return "-";
@@ -113,37 +107,14 @@ class _CustomerBookingDetailScreenState
     return DateFormat('dd/MM/yyyy').format(parsed);
   }
 
-  // ================= STATUS indicator WIDGET =================
-  Widget _buildStatusIndicator(String text, {required VoidCallback onTap}) {
-    final bool isSelected = selectedFilter == text;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedFilter = text;
-        });
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: Border.all(
-            color: isSelected ? Colors.grey.shade400 : const Color(0xFFEAEAEA),
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? Colors.black87 : Colors.black54,
-          ),
-        ),
-      ),
-    );
+  String formatPhoneNumber(String phone) {
+    String cleaned = phone.trim();
+    if (cleaned.length == 10) {
+      return "${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}";
+    } else if (cleaned.length == 9) {
+      return "${cleaned.substring(0, 2)}-${cleaned.substring(2, 5)}-${cleaned.substring(5)}";
+    }
+    return cleaned;
   }
 
   @override
@@ -225,16 +196,12 @@ class _CustomerBookingDetailScreenState
           ),
         ),
       ),
-      // ================= BODY =================
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
                 SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -253,55 +220,72 @@ class _CustomerBookingDetailScreenState
                       ),
                       const SizedBox(height: 8),
 
-                      // ================= STATUS BUTTONS 4 ปุ่มตามลำดับ UI =================
+                      // 🔄 ปรับจาก _buildStatusIndicator() เดิม มาเขียนโครงสร้างปุ่มเลือกฟิลเตอร์ตรงๆ
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            _buildStatusIndicator(
-                              "จอง",
+                            GestureDetector(
                               onTap: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const CustomerBookingDetail(),
-                                  ),
-                                );
+                                setState(() => selectedFilter = 'จอง');
+                                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CustomerBookingDetail()));
                               },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: selectedFilter == 'จอง' ? Colors.grey.shade200 : Colors.white,
+                                  border: Border.all(color: selectedFilter == 'จอง' ? Colors.grey.shade400 : const Color(0xFFEAEAEA), width: 1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text('จอง', style: TextStyle(fontSize: 15, fontWeight: selectedFilter == 'จอง' ? FontWeight.bold : FontWeight.normal, color: selectedFilter == 'จอง' ? Colors.black87 : Colors.black54)),
+                              ),
                             ),
                             const SizedBox(width: 10),
-                            _buildStatusIndicator(
-                              "รับ",
+                            GestureDetector(
                               onTap: () {
-                                // หน้าปัจจุบัน ไม่ต้องเปลี่ยนเส้นทางซ้ำ
+                                setState(() => selectedFilter = 'รับ');
                               },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: selectedFilter == 'รับ' ? Colors.grey.shade200 : Colors.white,
+                                  border: Border.all(color: selectedFilter == 'รับ' ? Colors.grey.shade400 : const Color(0xFFEAEAEA), width: 1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text('รับ', style: TextStyle(fontSize: 15, fontWeight: selectedFilter == 'รับ' ? FontWeight.bold : FontWeight.normal, color: selectedFilter == 'รับ' ? Colors.black87 : Colors.black54)),
+                              ),
                             ),
                             const SizedBox(width: 10),
-                            _buildStatusIndicator(
-                              "เริ่มทริป",
+                            GestureDetector(
                               onTap: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const CustomerBookingStartTripScreen(),
-                                  ),
-                                );
+                                setState(() => selectedFilter = 'เริ่มทริป');
+                                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CustomerBookingStartTripScreen()));
                               },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: selectedFilter == 'เริ่มทริป' ? Colors.grey.shade200 : Colors.white,
+                                  border: Border.all(color: selectedFilter == 'เริ่มทริป' ? Colors.grey.shade400 : const Color(0xFFEAEAEA), width: 1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text('เริ่มทริป', style: TextStyle(fontSize: 15, fontWeight: selectedFilter == 'เริ่มทริป' ? FontWeight.bold : FontWeight.normal, color: selectedFilter == 'เริ่มทริป' ? Colors.black87 : Colors.black54)),
+                              ),
                             ),
                             const SizedBox(width: 10),
-                            _buildStatusIndicator(
-                              "จบงาน",
+                            GestureDetector(
                               onTap: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const CustomerBookingCompletedScreen(),
-                                  ),
-                                );
+                                setState(() => selectedFilter = 'จบงาน');
+                                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CustomerBookingCompletedScreen()));
                               },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: selectedFilter == 'จบงาน' ? Colors.grey.shade200 : Colors.white,
+                                  border: Border.all(color: selectedFilter == 'จบงาน' ? Colors.grey.shade400 : const Color(0xFFEAEAEA), width: 1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text('จบงาน', style: TextStyle(fontSize: 15, fontWeight: selectedFilter == 'จบงาน' ? FontWeight.bold : FontWeight.normal, color: selectedFilter == 'จบงาน' ? Colors.black87 : Colors.black54)),
+                              ),
                             ),
                           ],
                         ),
@@ -309,46 +293,24 @@ class _CustomerBookingDetailScreenState
 
                       const SizedBox(height: 25),
 
-                      // ================= EMPTY STATE =================
-                      if (bookings.isEmpty)
+                      // 🔄 ปรับจาก ListView.builder เดิม เปลี่ยนมาใช้ลูป .map() ร่วมกับการเช็คสถานะงานโดยตรง
+                      if (bookings.where((b) => b["booking_status"] == 1 || b["booking_status"] == 2).isEmpty)
                         const Center(
                           child: Padding(
                             padding: EdgeInsets.only(top: 80),
-                            child: Text(
-                              'ไม่มีรายการรับงาน',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.grey,
-                              ),
-                            ),
+                            child: Text('ไม่มีรายการรับงาน', style: TextStyle(fontSize: 16, color: Colors.grey)),
                           ),
-                        ),
-
-                      // ================= LIST CARD การ์ดรับงาน =================
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: bookings.length,
-                        itemBuilder: (context, index) {
-                          final booking = bookings[index];
-                          final int currentStatus =
-                              booking["booking_status"] ?? 0;
-
-                          if (currentStatus != 1 && currentStatus != 2) {
-                            return const SizedBox();
-                          }
-
-                          final customerName =
-                              booking["cus_name"] ?? "ลูกค้า 1";
-                          final location =
-                              booking["travel_name"] ?? "วัดพุทธวนาราม";
-                          final province =
-                              booking["location_province"] ?? "มหาสารคาม";
-                          final price =
-                              booking["booking_total_price"]?.toString() ??
-                              "1500";
-                          final travelPeriod =
-                              "${formatDate(booking["booking_start_date"])} - ${formatDate(booking["booking_end_date"])}";
+                        )
+                      else
+                        ...bookings.where((b) => b["booking_status"] == 1 || b["booking_status"] == 2).map((booking) {
+                          final int currentStatus = booking["booking_status"] ?? 0;
+                          final customerName = booking["cus_name"] ?? "ลูกค้า 1";
+                          final String rawPhone = booking["cus_phonenumber"]?.toString() ?? "";
+                          final customerPhone = rawPhone.isNotEmpty ? formatPhoneNumber(rawPhone) : "-";
+                          final location = booking["travel_name"] ?? "วัดพุทธวนาราม";
+                          final province = booking["location_province"] ?? "มหาสารคาม";
+                          final price = booking["booking_total_price"]?.toString() ?? "1500";
+                          final travelPeriod = "${formatDate(booking["booking_start_date"])} - ${formatDate(booking["booking_end_date"])}";
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 20),
@@ -369,63 +331,34 @@ class _CustomerBookingDetailScreenState
                               children: [
                                 Text(
                                   customerName,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
-                                  ),
+                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.black87),
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  location,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                Text(
-                                  province,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                Text(
-                                  'ช่วงเวลาเดินทาง',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  travelPeriod,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
+                                const SizedBox(height: 4),
                                 Row(
                                   children: [
+                                    Icon(Icons.phone_android, size: 16, color: Colors.grey.shade500),
+                                    const SizedBox(width: 6),
                                     Text(
-                                      'ราคารวมราคา/วัน/คน',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade600,
-                                      ),
+                                      customerPhone,
+                                      style: TextStyle(fontSize: 15, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
                                     ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(location, style: const TextStyle(fontSize: 15, color: Colors.black87)),
+                                Text(province, style: const TextStyle(fontSize: 15, color: Colors.black87)),
+                                const SizedBox(height: 12),
+                                Text('ช่วงเวลาเดินทาง', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+                                const SizedBox(height: 2),
+                                Text(travelPeriod, style: const TextStyle(fontSize: 15, color: Colors.black87)),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Text('ราคารวมราคา/วัน/คน', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
                                     const SizedBox(width: 8),
                                     Text(
                                       price,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF49D4A7),
-                                      ),
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF49D4A7)),
                                     ),
                                   ],
                                 ),
@@ -435,77 +368,47 @@ class _CustomerBookingDetailScreenState
                                   child: SizedBox(
                                     width: 160,
                                     child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        // 🔴 badge ยกเลิก
-                                        if (currentStatus == 2)
+                                        if (currentStatus == 2) ...[
                                           Container(
-                                            margin: const EdgeInsets.only(
-                                              bottom: 8,
-                                            ),
+                                            margin: const EdgeInsets.only(bottom: 8),
                                             padding: const EdgeInsets.all(6),
                                             decoration: BoxDecoration(
                                               color: Colors.red.shade50,
-                                              border: Border.all(
-                                                color: Colors.red,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
+                                              border: Border.all(color: Colors.red),
+                                              borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: const Text(
                                               "❌ ลูกค้ายกเลิกงานนี้แล้ว",
-                                              textAlign: TextAlign
-                                                  .center, // จัดให้อยู่ตรงกลางเวลาขยาย
-                                              style: TextStyle(
-                                                color: Colors.red,
-                                                fontSize: 12,
-                                              ),
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(color: Colors.red, fontSize: 12),
                                             ),
                                           ),
-
-                                        // 🔘 ปุ่มหรือข้อความ
-                                        if (currentStatus == 2)
                                           const Text(
                                             "ไม่สามารถเริ่มทริปได้",
-                                            textAlign: TextAlign
-                                                .end, // ให้ข้อความชิดขวาตามเดิม
-                                            style: TextStyle(
-                                              color: Colors.red,
-                                              fontSize: 13,
-                                            ),
-                                          )
-                                        else
+                                            textAlign: TextAlign.end,
+                                            style: TextStyle(color: Colors.red, fontSize: 13),
+                                          ),
+                                        ] else
                                           ElevatedButton(
                                             onPressed: isUpdating
                                                 ? null
                                                 : () async {
-                                                    await startTripJob(
-                                                      booking["booking_queue_id"],
-                                                    );
+                                                    await startTripJob(booking["booking_queue_id"]);
                                                   },
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: const Color(
-                                                0xFF6BAAF7,
-                                              ),
+                                              backgroundColor: const Color(0xFF6BAAF7),
                                               foregroundColor: Colors.white,
                                               elevation: 0,
                                               shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(14),
+                                                borderRadius: BorderRadius.circular(14),
                                               ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 14,
-                                                  ),
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
                                             ),
                                             child: const Text(
                                               "เริ่มทริป",
-                                              style: TextStyle(
-                                                fontSize:
-                                                    16, // ปรับขนาดตัวอักษรขึ้นเล็กน้อยให้ดูเด่นชัด
-                                                fontWeight: FontWeight.w500,
-                                              ),
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                                             ),
                                           ),
                                       ],
@@ -515,13 +418,10 @@ class _CustomerBookingDetailScreenState
                               ],
                             ),
                           );
-                        },
-                      ),
+                        }),
                     ],
                   ),
                 ),
-
-                // ================= LOADING OVERLAY =================
                 if (isUpdating)
                   Container(
                     color: Colors.black12,

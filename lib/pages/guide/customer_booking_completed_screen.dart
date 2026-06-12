@@ -11,7 +11,19 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 class CustomerBookingCompletedScreen extends StatefulWidget {
-  const CustomerBookingCompletedScreen({super.key});
+  // 🛠️ ป้องกัน Error เวลาเปลี่ยนหน้าข้ามไปข้ามมาจากหน้าอื่นในระบบเก่า
+  const CustomerBookingCompletedScreen({
+    super.key,
+    int? guideId,
+    String? guideName,
+    String? languages,
+    String? province,
+    String? guideImage,
+    int? locationId,
+    String? locationName,
+    int? pricePerDay,
+    int? maxPeople,
+  });
 
   @override
   State<CustomerBookingCompletedScreen> createState() =>
@@ -22,8 +34,6 @@ class _CustomerBookingCompletedScreenState
     extends State<CustomerBookingCompletedScreen> {
   bool isLoading = true;
   List bookings = [];
-
-  // 🔘 ตัวแปรเช็คสถานะปุ่มฟิลเตอร์ที่ถูกเลือก (หน้าปัจจุบันคือ 'จบงาน')
   String selectedFilter = 'จบงาน';
 
   @override
@@ -32,7 +42,6 @@ class _CustomerBookingCompletedScreenState
     loadBookings();
   }
 
-  // ================= LOAD BOOKINGS =================
   Future<void> loadBookings() async {
     try {
       setState(() {
@@ -52,14 +61,15 @@ class _CustomerBookingCompletedScreenState
           .get(Uri.parse(url))
           .timeout(const Duration(seconds: 10));
 
+      if (!mounted) return;
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List bookingData = data["data"] ?? [];
 
         setState(() {
-          // เทียบค่าเป็น String เพื่อความชัวร์ไม่ว่าระบบหลังบ้านจะส่งมาเป็น Int หรือ String (จบงาน = 3 หรือ 4 ตาม API ของคุณ)
           bookings = bookingData
-              .where((b) => b["booking_status"]?.toString() == "3" || b["booking_status"]?.toString() == "4")
+              .where((b) => b["booking_status"]?.toString() == "4")
               .toList();
           isLoading = false;
         });
@@ -68,11 +78,12 @@ class _CustomerBookingCompletedScreenState
       }
     } catch (e) {
       debugPrint("LOAD ERROR => $e");
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
-  // ================= FORMAT DATE =================
   String formatDate(String? date) {
     if (date == null || date.isEmpty) {
       return '-';
@@ -85,17 +96,21 @@ class _CustomerBookingCompletedScreenState
     }
   }
 
-  // ================= FILTER BUTTON WIDGET =================
+  String formatPhoneNumber(String phone) {
+    String cleaned = phone.trim();
+    if (cleaned.length == 10) {
+      return "${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}";
+    } else if (cleaned.length == 9) {
+      return "${cleaned.substring(0, 2)}-${cleaned.substring(2, 5)}-${cleaned.substring(5)}";
+    }
+    return cleaned;
+  }
+
   Widget _buildFilterButton(String text, {required VoidCallback onTap}) {
     final bool isSelected = selectedFilter == text;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedFilter = text;
-        });
-        onTap();
-      },
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         decoration: BoxDecoration(
@@ -118,7 +133,6 @@ class _CustomerBookingCompletedScreenState
     );
   }
 
-  // ================= BOOKING CARD LIST =================
   List<Widget> _buildBookingCards() {
     if (bookings.isEmpty) {
       return const [
@@ -137,12 +151,16 @@ class _CustomerBookingCompletedScreenState
 
     return bookings.map((booking) {
       final customerName = booking['cus_name'] ?? "ลูกค้า 1";
+      final String rawPhone = booking["cus_phonenumber"]?.toString() ?? "";
+      final customerPhone = rawPhone.isNotEmpty ? formatPhoneNumber(rawPhone) : "-";
+
       final location = booking['travel_name'] ?? '-';
       final province = booking['location_province'] ?? '-';
       final travelPeriod =
           "${formatDate(booking['booking_start_date'])} - ${formatDate(booking['booking_end_date'])}";
       final price = booking['booking_total_price']?.toString() ?? '0';
 
+      // 🛠️ คืนค่าโครงสร้างตำแหน่งเดิม 100% แต่ใช้ Container, Row, Column, Padding จัดสัดส่วนตามที่ขอ
       return Container(
         margin: const EdgeInsets.only(bottom: 20),
         width: double.infinity,
@@ -161,53 +179,111 @@ class _CustomerBookingCompletedScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              customerName,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
+            // ชื่อลูกค้า
+            Container(
+              child: Text(
+                customerName,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(location, style: const TextStyle(fontSize: 15, color: Colors.black87)),
-            Text(province, style: const TextStyle(fontSize: 15, color: Colors.black87)),
-            const SizedBox(height: 12),
-            
-            Text('ช่วงเวลาเดินทาง', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-            const SizedBox(height: 2),
-            Text(travelPeriod, style: const TextStyle(fontSize: 15, color: Colors.black87)),
-            const SizedBox(height: 12),
-            
-            Row(
-              children: [
-                Text('ราคารวมราคา/วัน/คน', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-                const SizedBox(width: 8),
-                Text(
-                  price,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF49D4A7),
+            const Padding(padding: EdgeInsets.only(top: 4)),
+            Container(
+              child: Row(
+                children: [
+                  Icon(Icons.phone_android, size: 16, color: Colors.grey.shade500),
+                  const Padding(padding: EdgeInsets.only(left: 6)),
+                  Text(
+                    customerPhone,
+                    style: TextStyle(
+                      fontSize: 15, 
+                      color: Colors.grey.shade700, 
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
+            const Padding(padding: EdgeInsets.only(top: 8)),
+            Container(
+              child: Text(
+                location, 
+                style: const TextStyle(fontSize: 15, color: Colors.black87)
+              ),
+            ),
+            Container(
+              child: Text(
+                province, 
+                style: const TextStyle(fontSize: 15, color: Colors.black87)
+              ),
+            ),
             
-            Row(
-              children: [
-                Text('สถานะ:', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-                const SizedBox(width: 8),
-                const Text(
-                  'จบงานแล้ว',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey, // ใช้สีเทาบ่งบอกว่างานเสร็จสิ้นแล้ว
+            // เว้นระยะห่างก่อนแสดงหัวข้อช่วงเวลา
+            const Padding(padding: EdgeInsets.only(top: 12)),
+            
+            Container(
+              child: Text(
+                'ช่วงเวลาเดินทาง', 
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600)
+              ),
+            ),
+            
+            const Padding(padding: EdgeInsets.only(top: 2)),
+            
+            Container(
+              child: Text(
+                travelPeriod, 
+                style: const TextStyle(fontSize: 15, color: Colors.black87)
+              ),
+            ),
+            
+            // เว้นระยะห่างก่อนแสดงราคารวม
+            const Padding(padding: EdgeInsets.only(top: 12)),
+            
+            // แถวราคารวม
+            Container(
+              child: Row(
+                children: [
+                  Text(
+                    'ราคารวมราคา/วัน/คน', 
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600)
                   ),
-                ),
-              ],
+                  const Padding(padding: EdgeInsets.only(left: 8)),
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF49D4A7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            const Padding(padding: EdgeInsets.only(top: 12)),
+          
+            Container(
+              child: Row(
+                children: [
+                  Text(
+                    'สถานะ:', 
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600)
+                  ),
+                  const Padding(padding: EdgeInsets.only(left: 8)),
+                  const Text(
+                    'จบงานแล้ว',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -215,7 +291,6 @@ class _CustomerBookingCompletedScreenState
     }).toList();
   }
 
-  // ================= BUILD =================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,8 +329,6 @@ class _CustomerBookingCompletedScreenState
           const SizedBox(width: 14),
         ],
       ),
-
-      // ================= DRAWER =================
       endDrawer: Drawer(
         child: Container(
           color: const Color(0xFF8BB5F1),
@@ -269,6 +342,7 @@ class _CustomerBookingCompletedScreenState
                     style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
                   onTap: () {
+                    Navigator.pop(context);
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -297,7 +371,6 @@ class _CustomerBookingCompletedScreenState
           ),
         ),
       ),
-      // ================= BODY =================
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

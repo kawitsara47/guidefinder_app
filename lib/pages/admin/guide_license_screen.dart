@@ -23,6 +23,21 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
     fetchGuideDetail();
   }
 
+  String formatPhoneNumber(String? phone) {
+    if (phone == null || phone.isEmpty || phone == '-') return '-';
+    
+    String cleaned = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (cleaned.length == 10) {
+      return '${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}';
+    } 
+    else if (cleaned.length == 9) {
+      return '${cleaned.substring(0, 2)}-${cleaned.substring(2, 5)}-${cleaned.substring(5)}';
+    }
+    
+    return phone;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isPageLoading) {
@@ -34,7 +49,6 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
     }
 
     // Palette สีตามแบบ UI
-    const logoPurple = Color(0xFF8E44AD);
     const primaryBlue = Color(0xFF7FB3D5);
     const textGray = Color(0xFF7F8C8D);
     const borderRed = Color(0xFFE74C3C);
@@ -142,29 +156,46 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6),
 
                         Text(
-                          "${guide?['phone'] ?? '-'}",
-                          style: const TextStyle(
-                            color: textGray,
-                            fontSize: 14,
-                          ),
+                          "เบอร์โทร : ${formatPhoneNumber(guide?['phone'])}",
+                          style: const TextStyle(color: textGray, fontSize: 14),
                         ),
 
                         Text(
-                          "${guide?['email'] ?? '-'}",
-                          style: const TextStyle(
-                            color: textGray,
-                            fontSize: 14,
-                          ),
+                          "อีเมล : ${guide?['email'] ?? '-'}",
+                          style: const TextStyle(color: textGray, fontSize: 14),
                         ),
 
                         Text(
                           "ภาษาที่สื่อสาร : ${guide?['language'] ?? '-'}",
+                          style: const TextStyle(color: textGray, fontSize: 14),
+                        ),
+
+                        const Divider(height: 16, thickness: 0.5),
+
+                        // 🎉 ปรับแก้ตรงนี้ให้เป็นสี textGray และความหนาปกติเหมือนอันอื่นๆ แล้วครับ
+                        Text(
+                          "จังหวัดที่เชี่ยวชาญ : ${guide?['province'] ?? '-'}",
                           style: const TextStyle(
                             color: textGray,
                             fontSize: 14,
+                            fontWeight: FontWeight.normal,
+                          ),
+                        ),
+
+                        Text(
+                          "รับนักท่องเที่ยวสูงสุด : ${guide?['max_cus'] ?? '-'} คน",
+                          style: const TextStyle(color: textGray, fontSize: 14),
+                        ),
+
+                        Text(
+                          "ราคา : ${guide?['price'] ?? '-'} บาท / คน / วัน",
+                          style: const TextStyle(
+                            color: textGray,
+                            fontSize: 14,
+                            fontWeight: FontWeight.normal,
                           ),
                         ),
                       ],
@@ -313,10 +344,6 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
     );
   }
 
-  // =========================
-  // FUNCTIONS ด้านล่าง
-  // =========================
-
   Future<void> fetchGuideDetail() async {
     try {
       final uri = Uri.parse(
@@ -336,11 +363,12 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
             'phone': raw['guides_phonenumber'],
             'email': raw['guides_email'],
             'language': raw['guides_language'],
-            'profile_image':
-                raw['guides_imageprofile'] ?? raw['guides_image'],
+            'profile_image': raw['guides_imageprofile'] ?? raw['guides_image'],
             'guide_license': raw['guides_imagelicense'],
-            'business_license':
-                raw['guides_image_business_license'],
+            'business_license': raw['guides_image_business_license'],
+            'province': raw['guides_province'],
+            'max_cus': raw['guides_maxcus'],
+            'price': raw['guides_pricepercusperday'],
           };
 
           isPageLoading = false;
@@ -352,108 +380,86 @@ class _GuideLicenseScreenState extends State<GuideLicenseScreen> {
   }
 
   // ✅ approve
-Future<void> approveGuide() async {
-  setState(() => isLoading = true);
+  Future<void> approveGuide() async {
+    setState(() => isLoading = true);
 
-  try {
-    final response = await http.post(
-      Uri.parse(
-        ApiEndpoints.approveGuide(
-          widget.guideId.toString(),
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (response.statusCode == 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "อนุมัติไกด์สำเร็จ และส่งอีเมลแจ้งเตือนแล้ว",
+    try {
+      final response = await http.post(
+        Uri.parse(
+          ApiEndpoints.approveGuide(
+            widget.guideId.toString(),
           ),
         ),
       );
 
-      await Future.delayed(
-        const Duration(milliseconds: 800),
-      );
+      if (!mounted) return;
 
-      Navigator.pop(context, true);
-    } else {
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("อนุมัติไกด์สำเร็จ และส่งอีเมลแจ้งเตือนแล้ว"),
+          ),
+        );
+
+        await Future.delayed(const Duration(milliseconds: 800));
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("ไม่สามารถอนุมัติไกด์ได้")),
+        );
+      }
+    } catch (e) {
+      debugPrint("approve error: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("ไม่สามารถอนุมัติไกด์ได้"),
-        ),
+        SnackBar(content: Text("เกิดข้อผิดพลาด: $e")),
       );
     }
-  } catch (e) {
-    debugPrint("approve error: $e");
 
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("เกิดข้อผิดพลาด: $e"),
-      ),
-    );
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
   }
 
-  if (mounted) {
-    setState(() => isLoading = false);
-  }
-}
+  // ❌ reject
+  Future<void> rejectGuide() async {
+    setState(() => isLoading = true);
 
-// ❌ reject
-Future<void> rejectGuide() async {
-  setState(() => isLoading = true);
-
-  try {
-    final response = await http.put(
-      Uri.parse(
-        ApiEndpoints.rejectGuide(
-          widget.guideId.toString(),
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (response.statusCode == 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "ปฏิเสธไกด์และส่งอีเมลแจ้งเตือนแล้ว",
+    try {
+      final response = await http.put(
+        Uri.parse(
+          ApiEndpoints.rejectGuide(
+            widget.guideId.toString(),
           ),
         ),
       );
 
-      await Future.delayed(
-        const Duration(milliseconds: 800),
-      );
+      if (!mounted) return;
 
-      Navigator.pop(context, true);
-    } else {
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("ปฏิเสธไกด์และส่งอีเมลแจ้งเตือนแล้ว"),
+          ),
+        );
+
+        await Future.delayed(const Duration(milliseconds: 800));
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("ไม่สามารถปฏิเสธไกด์ได้")),
+        );
+      }
+    } catch (e) {
+      debugPrint("reject error: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("ไม่สามารถปฏิเสธไกด์ได้"),
-        ),
+        SnackBar(content: Text("เกิดข้อผิดพลาด: $e")),
       );
     }
-  } catch (e) {
-    debugPrint("reject error: $e");
 
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("เกิดข้อผิดพลาด: $e"),
-      ),
-    );
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
   }
-
-  if (mounted) {
-    setState(() => isLoading = false);
-  }
-}
 }

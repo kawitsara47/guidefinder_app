@@ -19,6 +19,7 @@ class GuideBookingPage extends StatefulWidget {
   final String locationName;
   final int pricePerDay;
   final int maxPeople;
+  final VoidCallback onBookingSuccess;
 
   const GuideBookingPage({
     super.key,
@@ -31,6 +32,7 @@ class GuideBookingPage extends StatefulWidget {
     required this.locationName,
     required this.pricePerDay,
     required this.maxPeople,
+    required this.onBookingSuccess,
   });
 
   @override
@@ -130,7 +132,7 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
     }
   }
 
-  Future<void> saveBooking() async {
+  /*Future<void> saveBooking() async {
     final people = int.tryParse(_peopleController.text) ?? 1;
 
     if (people > widget.maxPeople) {
@@ -174,6 +176,63 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
           context,
           MaterialPageRoute(builder: (_) => const MyBookingsPage()),
         );
+      } else {
+        final msg = jsonDecode(res.body)["message"] ?? "จองไม่สำเร็จ";
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+    }
+  }*/
+
+  Future<void> saveBooking() async {
+    final people = int.tryParse(_peopleController.text) ?? 1;
+
+    if (people > widget.maxPeople) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("ไกด์รับได้สูงสุด ${widget.maxPeople} คน"),
+          backgroundColor: Colors.black,
+        ),
+      );
+      return;
+    }
+
+    final userId = await Session.getUserId();
+    final body = {
+      "gid": widget.guideId,
+      "cid": userId,
+      "travel_id": widget.locationId,
+      "people": people,
+      "start_date": DateFormat('yyyy-MM-dd').format(startDate),
+      "end_date": DateFormat('yyyy-MM-dd').format(endDate),
+      "total_price": totalPrice,
+    };
+
+    try {
+      final res = await http.post(
+        Uri.parse(ApiEndpoints.booking),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(body),
+      );
+
+      if (!mounted) return;
+
+      if (res.statusCode == 201) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("ส่งคำขอการจองสำเร็จแล้ว"),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
+        // ✨ [แก้ไขจุดสำคัญ] สั่งให้ทำงานผ่าน Callback ที่ส่งมาจาก MainScreen
+        // ฟังก์ชันนี้จะสลับ Index ไปที่หน้าประวัติการจอง (Index 1) และสั่งดึงข้อมูล API ใหม่ให้ทันที
+        widget.onBookingSuccess();
+
+        // ↩️ ถอยหลังกลับออกจากหน้าจอง เพื่อกลับเข้าสู่หน้าหลัก (MainScreen) ที่มี Navbar ด้านล่าง
+        Navigator.pop(context);
+        
       } else {
         final msg = jsonDecode(res.body)["message"] ?? "จองไม่สำเร็จ";
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));

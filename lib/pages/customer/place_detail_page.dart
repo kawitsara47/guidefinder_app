@@ -9,11 +9,13 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 class PlaceDetailPage extends StatefulWidget {
   final int locationId;
   final VoidCallback onBack;
+  final VoidCallback onBookingSuccess; // ✨ 1. เพิ่มตัวแปรนี้เพื่อรับค่าจาก MainScreen
 
   const PlaceDetailPage({
     super.key,
     required this.locationId,
     required this.onBack,
+    required this.onBookingSuccess, // ✨ 2. บังคับรับค่าผ่าน Constructor เพื่อแก้ปัญหา Error
   });
 
   @override
@@ -291,7 +293,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
 
             const SizedBox(height: 25),
 
-            // เซกชัน: รายชื่อไกด์แนะนำ (ไม่มี Card ครอบ คลีนราบเรียบ)
+            // เซกชัน: รายชื่อไกด์แนะนำ
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 30),
               child: Text("ไกด์แนะนำในพื้นที่", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
@@ -326,6 +328,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
 
                           return InkWell(
                             onTap: () {
+                              // ✨ ปรับปรุงจุดนำทาง: ส่งผ่าน widget.onBookingSuccess ทะลุต่อไปยังหน้ารายละเอียดไกด์ด้วย
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -333,6 +336,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                                     guideId: currentGuideId,
                                     locationId: _locationData?['location_id'] ?? 0,
                                     locationName: _locationData?['travel_name'] ?? '',
+                                    onBookingSuccess: widget.onBookingSuccess, // 👈 ส่งต่อ Callback นี้ไปหน้าจองคำขอของไกด์
                                   ),
                                 ),
                               );
@@ -380,7 +384,6 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                                     ],
                                   ),
                                   
-                                  // ⭐️ ปรับเป็นดึง 3 คอมเมนต์ล่าสุด (.take(3)) วนลูปแสดงผลลงมาใต้ชื่อไกด์
                                   if (guideReviews.isNotEmpty) ...[
                                     const SizedBox(height: 8),
                                     Padding(
@@ -389,7 +392,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: guideReviews.take(3).map((r) { 
                                           return Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 3.0), // ช่องว่างระหว่างรีวิวแต่ละข้อความ
+                                            padding: const EdgeInsets.symmetric(vertical: 3.0),
                                             child: Row(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
@@ -436,7 +439,7 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
 
             const SizedBox(height: 25),
 
-            // เซกชัน: รีวิวสถานที่พร้อมชื่อและรูปโปรไฟล์ผู้รีวิว
+            // เซกชัน: รีวิวสถานที่
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 30),
               child: Text("รีวิวจากผู้เข้าชมสถานที่", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),

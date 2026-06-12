@@ -1,20 +1,21 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:guide_finder_application/config/apiendpoint.dart';
-import 'package:guide_finder_application/pages/customer/Guide_Booking_Page.dart'; // ตรวจสอบ Path ให้ตรงกับโปรเจกต์ของคุณ
+import 'package:guide_finder_application/pages/customer/Guide_Booking_Page.dart';
 import 'package:http/http.dart' as http;
 
 class GuideDetailPage extends StatefulWidget {
   final int guideId;
   final int locationId;
   final String locationName;
-  
+  final VoidCallback onBookingSuccess; // ✨ เพิ่มตัวแปรเพื่อรับ Callback
 
   const GuideDetailPage({
     super.key,
     required this.guideId,
     required this.locationId,
     required this.locationName,
+    required this.onBookingSuccess, // ✨ บังคับระบุพารามิเตอร์ใน Constructor
   });
 
   @override
@@ -49,16 +50,12 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final String province = guide?['guides_province'] ?? '-';
     final String image = guide?['guides_imageprofile'] ?? '';
 
-    final int maxPeople =
-        int.tryParse(guide?['guides_maxcus']?.toString() ?? '0') ?? 0;
-
-    final int pricePerDay =
-        int.tryParse(guide?['guides_pricepercusperday']?.toString() ?? '0') ??
-        0;
+    final int maxPeople = int.tryParse(guide?['guides_maxcus']?.toString() ?? '0') ?? 0;
+    final int pricePerDay = int.tryParse(guide?['guides_pricepercusperday']?.toString() ?? '0') ?? 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
-     appBar: AppBar(
+      appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
         automaticallyImplyLeading: false,
@@ -82,15 +79,9 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
             const SizedBox(height: 40),
             const Text(
               "ข้อมูลพื้นฐาน",
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(fontSize: 18, color: Colors.grey, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 15),
-
-            // ส่วนการ์ดโปรไฟล์ไกด์
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 25),
               padding: const EdgeInsets.all(15),
@@ -98,11 +89,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
                 ],
               ),
               child: Row(
@@ -113,61 +100,30 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     decoration: BoxDecoration(
                       color: const Color(0xFF7CA6EC),
                       borderRadius: BorderRadius.circular(12),
-                      image: image.isNotEmpty
-                          ? DecorationImage(
-                              image: NetworkImage(image),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
+                      image: image.isNotEmpty ? DecorationImage(image: NetworkImage(image), fit: BoxFit.cover) : null,
                     ),
-                    child: image.isEmpty
-                        ? const Icon(
-                            Icons.person_pin,
-                            color: Colors.white,
-                            size: 45,
-                          )
-                        : null,
+                    child: image.isEmpty ? const Icon(Icons.person_pin, color: Colors.white, size: 45) : null,
                   ),
                   const SizedBox(width: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          "คุณ $name",
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D2D2D),
-                          ),
-                        ),
+                        Text("คุณ $name", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D))),
                         const SizedBox(height: 6),
-                        Text(
-                          "ภาษาสื่อสาร : $languages",
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
-                        ),
+                        Text("ภาษาสื่อสาร : $languages", style: const TextStyle(fontSize: 14, color: Colors.grey)),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-
             const SizedBox(height: 60),
             const Text(
               "รายละเอียด",
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(fontSize: 18, color: Colors.grey, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 30),
-
-            // ตารางแสดงรายละเอียด
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 45),
               child: Column(
@@ -175,69 +131,30 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "จังหวัดที่ให้บริการ",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
-                      Text(
-                        province,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
+                      const Text("จังหวัดที่ให้บริการ", style: TextStyle(fontSize: 16, color: Color(0xFF333333))),
+                      Text(province, style: const TextStyle(fontSize: 16, color: Color(0xFF333333))),
                     ],
                   ),
                   const SizedBox(height: 25),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "จำนวนคนสูงสุด",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
-                      Text(
-                        "$maxPeople คน",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
+                      const Text("จำนวนคนสูงสุด", style: TextStyle(fontSize: 16, color: Color(0xFF333333))),
+                      Text("$maxPeople คน", style: const TextStyle(fontSize: 16, color: Color(0xFF333333))),
                     ],
                   ),
                   const SizedBox(height: 25),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "ราคาต่อคน",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
-                      Text(
-                        "$pricePerDay บาท",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
+                      const Text("ราคาต่อคน", style: TextStyle(fontSize: 16, color: Color(0xFF333333))),
+                      Text("$pricePerDay บาท", style: const TextStyle(fontSize: 16, color: Color(0xFF333333))),
                     ],
                   ),
                 ],
               ),
             ),
-
             const SizedBox(height: 80),
-
-            // ปุ่มกดจอง (แก้ Error ตรงนี้ให้แล้ว โดยส่งค่าไปครบทั้งหมด)
             Container(
               width: 160,
               height: 48,
@@ -256,7 +173,8 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                         locationId: widget.locationId,
                         locationName: widget.locationName,
                         pricePerDay: pricePerDay,
-                        maxPeople: maxPeople,
+                        maxPeople: maxPeople, 
+                        onBookingSuccess: widget.onBookingSuccess, // ✨ ส่งค่าพารามิเตอร์จริงเข้าไปทะลวงหน้าถัดไป
                       ),
                     ),
                   );
@@ -265,18 +183,9 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                   backgroundColor: const Color(0xFF7CA6EC),
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                 ),
-                child: const Text(
-                  "จอง",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
-                ),
+                child: const Text("จอง", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
               ),
             ),
           ],
@@ -289,7 +198,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     try {
       final url = Uri.parse(ApiEndpoints.getGuideDetail(widget.guideId));
       final response = await http.get(url);
-
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (mounted) {
@@ -302,7 +210,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
         if (mounted) setState(() => isLoading = false);
       }
     } catch (e) {
-      debugPrint("ERROR FETCH GUIDE : $e");
       if (mounted) setState(() => isLoading = false);
     }
   }

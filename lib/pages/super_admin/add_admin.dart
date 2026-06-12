@@ -1,6 +1,6 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/pages/super_admin/superadmin_manage_admin_screen.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +10,31 @@ class AddAdminPage extends StatefulWidget {
 
   @override
   State<AddAdminPage> createState() => _AddAdminPageState();
+}
+
+// คลาสสำหรับดักฟอร์แมตเบอร์โทรศัพท์เวลาพิมพ์กรอก (0XX-XXX-XXXX)
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
+    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+      }
+      formatted += text[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }
 
 class _AddAdminPageState extends State<AddAdminPage> {
@@ -22,7 +47,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
   bool isLoading = false;
 
-  // ตัวแปรควบคุมการเปิด/ปิดตาของช่องรหัสผ่านและยืนยันรหัสผ่าน
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -81,6 +105,10 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "ชื่อจริง นามสกุล",
                 nameController,
                 TextInputType.text,
+                // ✅ บล็อกระดับแป้นพิมพ์: พิมพ์ได้เฉพาะตัวอักษรไทย อังกฤษ และเคาะเว้นวรรคได้
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
+                ],
               ),
               const SizedBox(height: 20),
 
@@ -89,11 +117,20 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "เบอร์โทรศัพท์",
                 phoneController,
                 TextInputType.phone,
+                inputFormatters: [ThaiPhoneInputFormatter()],
               ),
               const SizedBox(height: 20),
 
               // EMAIL
-              _buildInput("อีเมล", emailController, TextInputType.emailAddress),
+              _buildInput(
+                "อีเมล", 
+                emailController, 
+                TextInputType.emailAddress,
+                // ✅ ป้องกันไม่ให้กด Spacebar เผลอเว้นวรรคในช่องอีเมล
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                ],
+              ),
               const SizedBox(height: 20),
 
               // PASSWORD
@@ -101,7 +138,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "รหัสผ่าน",
                 passwordController,
                 TextInputType.visiblePassword,
-                obscure: _obscurePassword, // ผูกสถานะเปิด/ปิดตา
+                obscure: _obscurePassword,
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscurePassword
@@ -123,7 +160,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "ยืนยันรหัสผ่าน",
                 confirmPasswordController,
                 TextInputType.visiblePassword,
-                obscure: _obscureConfirmPassword, // ผูกสถานะเปิด/ปิดตา
+                obscure: _obscureConfirmPassword,
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscureConfirmPassword
@@ -156,7 +193,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
                   onPressed: isLoading
                       ? null
                       : () async {
-                          print("CLICKED BUTTON");
                           await createAdmin();
                         },
                   child: isLoading
@@ -185,13 +221,15 @@ class _AddAdminPageState extends State<AddAdminPage> {
     );
   }
 
-  // ================= INPUT WIDGET (UPDATED) =================
+  // ================= INPUT WIDGET =================
   Widget _buildInput(
     String label,
     TextEditingController controller,
     TextInputType type, {
     bool obscure = false,
-    Widget? suffixIcon, // เพิ่มส่วนรับ Widget ไอคอนปุ่มกดด้านขวา
+    Widget? suffixIcon,
+    List<TextInputFormatter>? inputFormatters,
+    String? hintText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,14 +247,16 @@ class _AddAdminPageState extends State<AddAdminPage> {
           controller: controller,
           keyboardType: type,
           obscureText: obscure,
+          inputFormatters: inputFormatters,
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.white,
+            hintText: hintText,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 20,
               vertical: 16,
             ),
-            suffixIcon: suffixIcon, // แสดงผลไอคอนตา
+            suffixIcon: suffixIcon, 
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
@@ -238,21 +278,50 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
     final url = Uri.parse(ApiEndpoints.createAdmin);
 
-    if (nameController.text.isEmpty ||
-        phoneController.text.isEmpty ||
-        emailController.text.isEmpty ||
+    // 1. เช็กค่าว่าง
+    if (nameController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty ||
+        emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty ||
         confirmPasswordController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("❌ กรุณากรอกข้อมูลให้ครบ")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ กรุณากรอกข้อมูลให้ครบทุกช่อง")),
+      );
       return;
     }
 
+    // 2. ดักตรวจรูปแบบชื่อ-นามสกุล (ห้ามมีตัวเลขปน)
+    final namePattern = RegExp(r'^[a-zA-Zก-์\s]+$');
+    if (!namePattern.hasMatch(nameController.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ ชื่อจริง นามสกุล ต้องเป็นตัวอักษรเท่านั้น")),
+      );
+      return;
+    }
+
+    // 3. ดักตรวจเบอร์โทรศัพท์ (ต้องมีตัวเลขดิบครบ 10 หลักพอดี)
+    String cleanPhoneNumber = phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhoneNumber.length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก")),
+      );
+      return;
+    }
+
+    // 4. ✅ ปรับปรุงเงื่อนไขตรวจสอบอีเมล ให้ใช้เฉพาะโครงสร้าง @gmail.com เท่านั้น
+    final gmailPattern = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailPattern.hasMatch(emailController.text.trim().toLowerCase())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ ใช้เฉพาะบัญชี @gmail.com เท่านั้น")),
+      );
+      return;
+    }
+
+    // 5. เช็กรหัสผ่านตรงกัน
     if (passwordController.text != confirmPasswordController.text) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("❌ รหัสผ่านไม่ตรงกัน")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน")),
+      );
       return;
     }
 
@@ -264,7 +333,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "admin_name": nameController.text.trim(),
-          "admin_phonenumber": phoneController.text.trim(),
+          "admin_phonenumber": cleanPhoneNumber, 
           "admin_email": emailController.text.trim().toLowerCase(),
           "admin_password": passwordController.text,
           "admin_role": "admin",

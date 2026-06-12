@@ -41,6 +41,17 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     super.dispose();
   }
 
+  // 🛠️ ฟังก์ชันสำหรับใส่ขีดให้เบอร์โทรศัพท์ (เช่น 0872219988 -> 087-221-9988)
+  String formatPhoneNumber(String phone) {
+    String cleaned = phone.trim();
+    if (cleaned.length == 10) {
+      return "${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}";
+    } else if (cleaned.length == 9) {
+      return "${cleaned.substring(0, 2)}-${cleaned.substring(2, 5)}-${cleaned.substring(5)}";
+    }
+    return cleaned;
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = searchController.text.trim().toLowerCase();
@@ -225,6 +236,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               )
             else
               ...filteredList.map((user) {
+                // 🛠️ ดึงเบอร์โทรศัพท์ดิบออกมา แล้วจัดฟอร์แมตใส่ขีดคั่นกลาง
+                final String rawPhone = user['phone'] ?? '';
+                final displayPhone = rawPhone.isNotEmpty ? formatPhoneNumber(rawPhone) : '-';
+
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 20),
                   padding: const EdgeInsets.symmetric(vertical: 15),
@@ -265,7 +280,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   }
                                 }
                               },
-                              // เปลี่ยนจาก "แก้ไข" เป็น "ดูรายละเอียด" เรียบร้อยแล้วครับ
                               child: const Text(
                                 "ดูรายละเอียด", 
                                 style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w500),
@@ -274,7 +288,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         ],
                       ),
                       const SizedBox(height: 5),
-                      Text(user['phone'] ?? '', style: const TextStyle(color: Colors.grey)),
+                      Text(displayPhone, style: const TextStyle(color: Colors.grey)), // 🛠️ แสดงเบอร์โทรแบบ 087-221-9988
                       Text(user['email'] ?? '', style: const TextStyle(color: Colors.grey)),
                       if (selectedRole == 'ไกด์') Text(user['facebook'] ?? '', style: const TextStyle(color: Colors.blue)),
                     ],

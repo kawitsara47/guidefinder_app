@@ -43,6 +43,7 @@ class ApiEndpoints {
   static String getGuideDetail(int gid) => "$_baseUrl/guide/$gid";
   static String getGuideById(int id) => "$_baseUrl/guide/profile/$id";
   static String updateGuideProfile(int id) => "$_baseUrl/guide/profile/$id";
+  static String reSubmitGuide(int id) => "$_baseUrl/guide/re-submit/$id";
   static String deleteGuideProfile(int id) => "$_baseUrl/guide/profile/$id";
   static String guidesByProvince(String province) => "$_baseUrl/guide/province/$province";
 

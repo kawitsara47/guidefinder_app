@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:image_picker/image_picker.dart';
 
 import 'package:guide_finder_application/Modeldata/guide_model.dart';
@@ -10,6 +11,31 @@ class RegisterGuide extends StatefulWidget {
 
   @override
   State<RegisterGuide> createState() => _RegisterGuideState();
+}
+
+// คลาสจัดฟอร์แมตเบอร์โทรศัพท์ชุดเสถียร (0xx-xxx-xxxx) ลบหรือพิมพ์ตรงไหนขีดไม่ค้าง ไม่เอ๋อ คลื่นย้ายเคอร์เซอร์ได้อิสระ
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
+    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+      }
+      formatted += text[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }
 
 class _RegisterGuideState extends State<RegisterGuide> {
@@ -23,7 +49,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
-  // 1. เพิ่มตัวแปรควบคุมการเปิด/ปิดตาส่วนรหัสผ่านทั้ง 2 ช่อง
+  // ตัวแปรควบคุมการเปิด/ปิดตาส่วนรหัสผ่านทั้ง 2 ช่อง
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -111,25 +137,30 @@ class _RegisterGuideState extends State<RegisterGuide> {
             const SizedBox(height: 35),
 
             // ================= FIELDS =================
-            _buildField("ชื่อจริง นามสกุล", nameController),
+            _buildField("name", "ชื่อจริง นามสกุล", nameController),
+            
             _buildField(
+              "phone",
               "เบอร์โทรศัพท์",
               phoneController,
               type: TextInputType.phone,
             ),
+            
             _buildField(
+              "email",
               "อีเมล",
               emailController,
               type: TextInputType.emailAddress,
             ),
-            _buildField("ช่องทางติดต่อ Facebook", facebookController),
+            _buildField("text", "ช่องทางติดต่อ Facebook", facebookController),
             _buildField(
+              "text",
               "ภาษาที่สื่อสารได้ (เลือกภาษาที่สามารถสื่อสารได้)",
               languageController,
             ),
             
-            // 2. ส่งค่าปุ่มรูปตาและการเปิด/ปิดไปที่ช่อง รหัสผ่าน
             _buildField(
+              "text",
               "รหัสผ่าน", 
               passwordController, 
               obscure: _obscurePassword,
@@ -146,8 +177,8 @@ class _RegisterGuideState extends State<RegisterGuide> {
               ),
             ),
             
-            // 3. ส่งค่าปุ่มรูปตาและการเปิด/ปิดไปที่ช่อง ยืนยันรหัสผ่าน
             _buildField(
+              "text",
               "ยืนยันรหัสผ่าน",
               confirmPasswordController,
               obscure: _obscureConfirmPassword,
@@ -196,15 +227,28 @@ class _RegisterGuideState extends State<RegisterGuide> {
     );
   }
 
-  // ================= REUSABLE TEXT FIELD =================
-  // 4. อัปเดตฟังก์ชันรับพารามิเตอร์ suffixIcon เพิ่มเติมเพื่อรองรับปุ่มไอคอนรูปตา
+  // ✅ ฟังก์ชันสร้างช่องกรอกข้อมูลแยกตามประเภท ดักพฤติกรรมการพิมพ์ของแต่ละฟิลด์อย่างมีประสิทธิภาพ
   Widget _buildField(
+    String fieldType,
     String label,
     TextEditingController controller, {
     TextInputType type = TextInputType.text,
     bool obscure = false,
     Widget? suffixIcon,
   }) {
+    List<TextInputFormatter>? formatters;
+    String? hint;
+
+    if (fieldType == 'phone') {
+      formatters = [ThaiPhoneInputFormatter()];
+    } else if (fieldType == 'name') {
+      // ✅ ดักแป้นพิมพ์ชื่อ: พิมพ์ได้เฉพาะภาษาไทย อังกฤษ และเว้นวรรคเท่านั้น ตัวเลขและสัญลักษณ์พิเศษกดไม่ขึ้น
+      formatters = [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]'))];
+    } else if (fieldType == 'email') {
+      // ✅ ดักแป้นพิมพ์อีเมล: ป้องกันและห้ามกดปุ่มเว้นวรรค (Spacebar) เด็ดขาด
+      formatters = [FilteringTextInputFormatter.deny(RegExp(r'\s'))];
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -222,15 +266,17 @@ class _RegisterGuideState extends State<RegisterGuide> {
             controller: controller,
             keyboardType: type,
             obscureText: obscure,
+            inputFormatters: formatters, 
             cursorColor: const Color(0xFF7FA9E9),
             decoration: InputDecoration(
               filled: true,
               fillColor: const Color(0xFFFBFBFB),
+              hintText: hint,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 15,
                 vertical: 10,
               ),
-              suffixIcon: suffixIcon, // นำไอคอนมาใส่ตรงนี้
+              suffixIcon: suffixIcon,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(
@@ -253,7 +299,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
     );
   }
 
-  // ================= IMAGE PICK =================
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery);
@@ -265,17 +310,44 @@ class _RegisterGuideState extends State<RegisterGuide> {
     }
   }
 
-  // ================= VALIDATE =================
+  // ================= VALIDATE & NEXT =================
   void _validateAndNext() {
-    if (nameController.text.isEmpty ||
-        phoneController.text.isEmpty ||
-        emailController.text.isEmpty ||
-        facebookController.text.isEmpty ||
-        languageController.text.isEmpty ||
+    if (guidesImageprofile == null) {
+      _showError("กรุณาเลือกรูปภาพโปรไฟล์ด้วยครับ");
+      return;
+    }
+
+    if (nameController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty ||
+        emailController.text.trim().isEmpty ||
+        facebookController.text.trim().isEmpty ||
+        languageController.text.trim().isEmpty ||
         passwordController.text.isEmpty ||
-        confirmPasswordController.text.isEmpty ||
-        guidesImageprofile == null) {
-      _showError("กรุณากรอกข้อมูลให้ครบ");
+        confirmPasswordController.text.isEmpty) {
+      _showError("กรุณากรอกข้อมูลให้ครบถ้วน");
+      return;
+    }
+
+    // ✅ คลีนช่องว่างหัวท้าย และช่วยบีบช่องว่างที่เคาะซ้ำ ๆ ตรงกลางชื่อให้เหลือเคาะเดียวเพื่อความเรียบร้อยสวยงาม
+    final nameText = nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final nameRegExp = RegExp(r'^[a-zA-Zก-์\s]+$');
+    if (!nameRegExp.hasMatch(nameText)) {
+      _showError("ชื่อ-นามสกุล ต้องเป็นตัวอักษรเท่านั้น");
+      return;
+    }
+
+    // สกัดเอาตัวเลขดิบเพื่อเช็คความยาวและเตรียมส่งเข้าเซิร์ฟเวอร์
+    final rawPhoneDigits = phoneController.text.replaceAll(RegExp(r'\D'), '').trim();
+    if (rawPhoneDigits.length != 10) {
+      _showError("กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลักครับ");
+      return;
+    }
+
+    final emailText = emailController.text.trim().toLowerCase();
+    // ✅ ล็อกโครงสร้างอีเมล บังคับกรอกตระกูลกลุ่ม @gmail.com เท่านั้น ตามมาตรฐานความปลอดภัยของระบบ
+    final gmailRegExp = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailRegExp.hasMatch(emailText)) {
+      _showError("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
       return;
     }
 
@@ -284,13 +356,26 @@ class _RegisterGuideState extends State<RegisterGuide> {
       return;
     }
 
+    if (passwordController.text.length < 6) {
+      _showError("รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร");
+      return;
+    }
+
+    final passwordText = passwordController.text;
+    final hasLetterOrDigit = RegExp(r'[a-zA-Z0-9]');
+    if (!hasLetterOrDigit.hasMatch(passwordText)) {
+      _showError("รหัสผ่านห้ามเป็นสัญลักษณ์พิเศษอย่างเดียว จำเป็นต้องมีตัวอักษรหรือตัวเลขด้วย");
+      return;
+    }
+
+    // ✅ บันทึกข้อมูลที่ถูกจัดฟอร์แมตและล้างค่าขีด/ช่องว่างเรียบร้อยแล้วลงในวัตถุ Model เพื่อส่งต่อไปหน้าถัดไป
     final data = GuideRegistrationModel()
-      ..guides_name = nameController.text
-      ..guides_phonenumber = phoneController.text
-      ..guides_email = emailController.text
+      ..guides_name = nameText
+      ..guides_phonenumber = rawPhoneDigits // ส่งเฉพาะตัวเลขดิบ 10 หลักล้วน (ไม่มีขีด)
+      ..guides_email = emailText 
       ..guides_password = passwordController.text
-      ..guides_language = languageController.text
-      ..guides_facebook = facebookController.text
+      ..guides_language = languageController.text.trim()
+      ..guides_facebook = facebookController.text.trim()
       ..file_guides_imageprofile = guidesImageprofile
       ..guides_status = 0;
 
@@ -300,7 +385,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
     );
   }
 
-  // ================= ERROR =================
   void _showError(String msg) {
     ScaffoldMessenger.of(
       context,

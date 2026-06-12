@@ -11,6 +11,9 @@ import 'package:guide_finder_application/pages/guide/customer_booking_detail.dar
 import 'package:guide_finder_application/pages/register/guide_or_customer.dart';
 import 'package:guide_finder_application/pages/admin/user_management_screen.dart';
 
+// 💡 นำเข้าหน้าตรวจสอบและส่งข้อมูลใหม่ของไกด์ที่นี่ (ปรับแก้โฟลเดอร์ path ให้ถูกต้องตามโปรเจกต์จริงของคุณนะครับ)
+import 'package:guide_finder_application/pages/guide/guide_re_submit_screen.dart'; 
+
 class Login extends StatefulWidget {
   const Login({super.key});
 
@@ -225,8 +228,6 @@ class _LoginState extends State<Login> {
 
   // ================= LOGIN =================
   Future<void> login(String email, String password) async {
-    // 1. ดักข้อมูลฝั่งหน้าบ้าน: ตรวจสอบว่าต้องลงท้ายด้วย @gmail.com เท่านั้น
-    // (หมายเหตุ: สั่งให้ตัวแปรเปลี่ยนเป็นพิมพ์เล็กเพื่อความแม่นยำในการเช็คคำ)
     if (!email.toLowerCase().endsWith("@gmail.com")) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -234,7 +235,7 @@ class _LoginState extends State<Login> {
           backgroundColor: Colors.redAccent,
         ),
       );
-      return; // ตัดการทำงานทันที ไม่ส่งข้อมูลไปเซิร์ฟเวอร์
+      return;
     }
 
     setState(() => isLoading = true);
@@ -262,38 +263,38 @@ class _LoginState extends State<Login> {
         if (role == 'customers') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (_) => MainScreen(userId: userId),
-            ),
+            MaterialPageRoute(builder: (_) => MainScreen(userId: userId)),
           );
         } else if (role == 'superadmin') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (_) => const AdminManagementScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const AdminManagementScreen()),
           );
         } else if (role == 'admin') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (_) => UserManagementScreen(role: role),
-            ),
+            MaterialPageRoute(builder: (_) => UserManagementScreen(role: role)),
           );
         } else if (role == 'guide') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (_) => const CustomerBookingDetail(),
-            ),
+            MaterialPageRoute(builder: (_) => const CustomerBookingDetail()),
           );
         }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(data['message'] ?? "Login failed"),
-          ),
-        );
+        final serverMessage = data['message'] ?? "";
+        if (!mounted) return;
+
+        if (serverMessage == "REJECTED_GUIDE") {
+          final userId = data['user']['id'];
+          _showRejectedGuideDialog(context, userId);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(data['message'] ?? "Login failed"),
+            ),
+          );
+        }
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -304,5 +305,119 @@ class _LoginState extends State<Login> {
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
+  }
+
+  // ================= POPUP DIALOG FOR REJECTED GUIDE =================
+  // ================= POPUP DIALOG FOR REJECTED GUIDE =================
+  void _showRejectedGuideDialog(BuildContext context, int userId) {
+    showDialog(
+      context: context,
+      barrierDismissible: false, 
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 28),
+              const SizedBox(width: 10),
+              // 🛠️ แก้ไขจุดที่ 1: ใส่ Expanded ครอบ Text หัวข้อ ป้องกันแถบลายเหลืองดำ (Overflow)
+              Expanded(
+                child: const Text(
+                  'บัญชีของคุณยังไม่ผ่านการอนุมัติ',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  softWrap: true,
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView( // ช่วยเซฟกรณีเปิดบนมือถือจอเล็กๆ ไม่ให้ล้นแนวตั้ง
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ขออภัยค่ะ แอดมินได้ตรวจสอบใบสมัครของคุณแล้ว พบว่าข้อมูลบางส่วนยังไม่ถูกต้องตามเงื่อนไข',
+                  style: TextStyle(fontSize: 14, color: Colors.black87),
+                ),
+                const SizedBox(height: 15),
+                
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '📌 สาเหตุส่วนใหญ่ที่อาจไม่ผ่าน:',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1976D2)),
+                      ),
+                      SizedBox(height: 6),
+                      Text('• รูปภาพบัตรไกด์ / ใบอนุญาตธุรกิจ ไม่ชัดเจนหรือเบลอ', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                      Text('• ใบอนุญาตหมดอายุ หรือชื่อไม่ตรงกับใบสมัคร', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                      Text('• รูปโปรไฟล์ไม่เหมาะสม หรือข้อมูลบริการไม่ครบถ้วน', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 15),
+                const Text(
+                  '💡 คุณสามารถตรวจสอบรายละเอียดเหตุผลเพิ่มเติมได้ใน "อีเมลของคุณ" จากนั้นกดปุ่มด้านล่างเพื่อเข้าไปแก้ไขข้อมูลและส่งตรวจอีกครั้งค่ะ',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            // 🛠️ แก้ไขจุดที่ 2: ใช้ Row + Expanded จัดระเบียบปุ่มกดสองฝั่งให้พอดีกับหน้าจอ ไม่ดันทะลุขอบขวา
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(), 
+                    child: const Text(
+                      'ยกเลิก',
+                      style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(); // ปิด Popup ก่อนเปลี่ยนหน้าจอ
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => GuideReSubmitScreen(userId: userId), 
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xff71B1F2), 
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'ไปหน้าแก้ไขข้อมูล',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
   }
 }

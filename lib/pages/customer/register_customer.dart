@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; 
 import 'package:guide_finder_application/config/apiendpoint.dart';
 import 'package:guide_finder_application/pages/register/login.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,6 +13,31 @@ class RegisterCustomer extends StatefulWidget {
   State<RegisterCustomer> createState() => _RegisterCustomerState();
 }
 
+//  คลาสจัดฟอร์แมตเบอร์โทรศัพท์ชุดเสถียร (0xx-xxx-xxxx) ลบหรือพิมพ์ตรงไหนขีดไม่ค้าง ไม่เอ๋อ คลื่นย้ายเคอร์เซอร์ได้อิสระ
+class ThaiPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
+    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+      if (i == 3 || i == 6) {
+        formatted += '-';
+      }
+      formatted += text[i];
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
 class _RegisterCustomerState extends State<RegisterCustomer> {
   File? image;
 
@@ -19,20 +45,22 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
+  final TextEditingController confirmPasswordController = TextEditingController();
 
   // ตัวแปรควบคุมการเปิด/ปิดตาของทั้ง 2 ช่องรหัสผ่าน
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  // ปรับให้รับ suffixIcon เข้ามาใช้งานได้
+  // เพิ่มตัวแปรเช็กสถานะเพื่อบล็อกปุ่มสมัครสมาชิก ไม่ให้ผู้ใช้กดรัว ๆ (Double Click)
+  bool _isSubmitting = false;
+
+  // ปรับเอาพารามิเตอร์ hintText ออกเพื่อให้ช่องกรอกโล่งสะอาดตา
   InputDecoration _inputDecoration({Widget? suffixIcon}) {
     return InputDecoration(
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       filled: true,
       fillColor: Colors.white,
-      suffixIcon: suffixIcon, // ใส่ไอคอนปุ่มกดด้านขวา
+      suffixIcon: suffixIcon,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
         borderSide: const BorderSide(color: Color(0xff71B1F2), width: 1.5),
@@ -56,59 +84,127 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
   }
 
   void _register() async {
-    if (passwordController.text != confirmPasswordController.text) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')));
+    // ตรวจสอบว่าเลือกรูปภาพโปรไฟล์หรือยัง
+    if (image == null) {
+      _showErrorSnackBar('กรุณาเลือกรูปภาพโปรไฟล์ด้วยครับ');
       return;
     }
 
-    if (emailController.text.isEmpty ||
+    // ตรวจสอบข้อมูลทั่วไปในฟอร์ม (ห้ามว่าง)
+    if (emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty ||
-        phoneController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('กรุณากรอกข้อมูลให้ครบ')));
+        phoneController.text.trim().isEmpty ||
+        nameController.text.trim().isEmpty ||
+        confirmPasswordController.text.isEmpty) {
+      _showErrorSnackBar('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
 
+    // ตรวจสอบชื่อ: คลีนช่องว่างหัวท้าย บีบเว้นวรรคกลางชื่อที่ซ้ำกัน และตรวจด้วย RegExp
+    final nameText = nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final nameRegExp = RegExp(r'^[a-zA-Zก-์\s]+$');
+    if (!nameRegExp.hasMatch(nameText)) {
+      _showErrorSnackBar('ชื่อ-นามสกุล ต้องเป็นตัวอักษรเท่านั้น');
+      return;
+    }
+
+    //ตรวจสอบเบอร์โทรศัพท์: สกัดเอาเฉพาะตัวเลขดิบเพื่อเช็คความยาว 10 หลัก
+    final rawPhoneDigits = phoneController.text.replaceAll(RegExp(r'\D'), '').trim();
+    if (rawPhoneDigits.length != 10) {
+      _showErrorSnackBar('กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลักครับ');
+      return;
+    }
+
+    //ด่านตรวจอีเมล บังคับล็อกเฉพาะตระกูลกลุ่ม @gmail.com เท่านั้นตามมาตรฐานระบบ
+    final emailText = emailController.text.trim().toLowerCase();
+    final gmailRegExp = RegExp(r'^[\w-\.]+@gmail\.com$');
+    if (!gmailRegExp.hasMatch(emailText)) {
+      _showErrorSnackBar('กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น');
+      return;
+    }
+
+    //ตรวจสอบความถูกต้องของรหัสผ่าน (ตรงกันไหม)
+    if (passwordController.text != confirmPasswordController.text) {
+      _showErrorSnackBar('รหัสผ่านไม่ตรงกัน');
+      return;
+    }
+
+    //ตรวจสอบความยาวรหัสผ่านขั้นต่ำ
+    if (passwordController.text.length < 6) {
+      _showErrorSnackBar('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      return;
+    }
+
+    //ตรวจสอบ: รหัสผ่านห้ามเป็นสัญลักษณ์พิเศษอย่างเดียว
+    final passwordText = passwordController.text;
+    final hasLetterOrDigit = RegExp(r'[a-zA-Z0-9]');
+    if (!hasLetterOrDigit.hasMatch(passwordText)) {
+      _showErrorSnackBar('รหัสผ่านห้ามเป็นสัญลักษณ์พิเศษอย่างเดียว จำเป็นต้องมีตัวอักษรหรือตัวเลขด้วย');
+      return;
+    }
+
+    //เปลี่ยนสถานะเพื่อเปิดระบบ Loader และบล็อกปุ่มกดป้องกันการกดซ้ำ
+    setState(() => _isSubmitting = true);
+
+    // เริ่มต้นส่งข้อมูลไปยัง Backend API
     try {
       var uri = Uri.parse(ApiEndpoints.registerCustomer);
       var request = http.MultipartRequest("POST", uri);
 
-      request.fields['cus_name'] = nameController.text;
-      request.fields['cus_email'] = emailController.text;
-      request.fields['cus_phonenumber'] = phoneController.text;
+      request.fields['cus_name'] = nameText;
+      request.fields['cus_email'] = emailText; 
+      request.fields['cus_phonenumber'] = rawPhoneDigits; //ส่งเฉพาะตัวเลขดิบ 10 หลักล้วน (ไม่มีขีดคั่น) ไปหลังบ้าน
       request.fields['cus_password'] = passwordController.text;
 
-      if (image != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath('cus_imageprofile', image!.path),
-        );
-      }
+      // แนบไฟล์รูปภาพโปรไฟล์
+      request.files.add(
+        await http.MultipartFile.fromPath('cus_imageprofile', image!.path),
+      );
 
       var response = await request.send();
       var resBody = await response.stream.bytesToString();
 
       if (response.statusCode == 201) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('สมัครสมาชิกสำเร็จ')));
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const Login()),
-        );
+        _showSuccessSnackBar('สมัครสมาชิกสำเร็จ');
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const Login()),
+          );
+        }
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(resBody)));
+        _showErrorSnackBar(resBody);
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      _showErrorSnackBar('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      // ✅ คลีนสเตตคืนค่าสถานะปุ่มกดเมื่อทำงานเสร็จสิ้น
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.black),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.green.shade700),
+    );
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    phoneController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -182,7 +278,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                       bottom: 0,
                       right: 0,
                       child: GestureDetector(
-                        onTap: _pickImage,
+                        onTap: _isSubmitting ? null : _pickImage, // บล็อกเลือกรูปตอนกำลังส่งข้อมูล
                         child: Container(
                           width: 32,
                           height: 32,
@@ -212,6 +308,10 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               const SizedBox(height: 8),
               TextField(
                 controller: nameController,
+                readOnly: _isSubmitting,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
+                ],
                 decoration: _inputDecoration(),
               ),
               const SizedBox(height: 20),
@@ -225,7 +325,11 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               TextField(
                 controller: phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: _inputDecoration(),
+                readOnly: _isSubmitting,
+                inputFormatters: [
+                  ThaiPhoneInputFormatter(),
+                ],
+                decoration: _inputDecoration(), 
               ),
               const SizedBox(height: 20),
 
@@ -238,7 +342,12 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: _inputDecoration(),
+                readOnly: _isSubmitting,
+                //ดักแป้นพิมพ์อีเมล: ห้ามเคาะเว้นวรรค (Spacebar) เด็ดขาดขณะกำลังพิมพ์
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                ],
+                decoration: _inputDecoration(), // ลบข้อความบอกใบ้ออกแล้ว
               ),
               const SizedBox(height: 20),
 
@@ -250,7 +359,8 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               const SizedBox(height: 8),
               TextField(
                 controller: passwordController,
-                obscureText: _obscurePassword, // ผูกกับตัวแปรควบคุมรหัสผ่าน
+                obscureText: _obscurePassword,
+                readOnly: _isSubmitting,
                 decoration: _inputDecoration(
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -277,7 +387,8 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
               const SizedBox(height: 8),
               TextField(
                 controller: confirmPasswordController,
-                obscureText: _obscureConfirmPassword, // ผูกกับตัวแปรควบคุมยืนยันรหัสผ่าน
+                obscureText: _obscureConfirmPassword,
+                readOnly: _isSubmitting,
                 decoration: _inputDecoration(
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -303,7 +414,8 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                   width: 180,
                   height: 46,
                   child: ElevatedButton(
-                    onPressed: _register,
+                    //ล็อกฟังก์ชันเมื่อกดส่งข้อมูลอยู่ ป้องกัน Request ซ้อนกันรัว ๆ 
+                    onPressed: _isSubmitting ? null : _register,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff71B1F2),
                       foregroundColor: Colors.white,
@@ -312,13 +424,22 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    child: const Text(
-                      'สมัครสมาชิก',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Text(
+                            'สมัครสมาชิก',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ),

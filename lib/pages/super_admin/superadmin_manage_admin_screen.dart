@@ -40,7 +40,15 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     super.dispose();
   }
 
-  // ================= FETCH ALL ADMINS =================
+  String formatPhoneNumber(String phone) {
+    // ลบอักขระที่ไม่ใช่ตัวเลขออกทั้งหมดก่อนเพื่อป้องกันข้อผิดพลาด
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (cleanPhone.length == 10) {
+      return "${cleanPhone.substring(0, 3)}-${cleanPhone.substring(3, 6)}-${cleanPhone.substring(6)}";
+    }
+    return phone; 
+  }
+
   Future<void> fetchAdmins() async {
     setState(() {
       isLoading = true;
@@ -76,7 +84,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
           .get(Uri.parse(ApiEndpoints.searchAdminBySuperAdmin(keyword)))
           .timeout(
             const Duration(seconds: 5),
-          ); // ดักไว้เผื่อ Server ค้างเกิน 5 วินาที
+          ); 
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -91,11 +99,10 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     }
   }
 
-  // ================= DEBOUNCE SEARCH (แก้ไขลดเวลาให้ไวขึ้น และเคลียร์ข้อมูลเก่า) =================
+  // ================= DEBOUNCE SEARCH =================
   void onSearchChanged(String keyword) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
 
-    // ลดเวลาหน่วงเหลือ 250ms เพื่อการตอบสนองที่กระชับและไวขึ้น
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (keyword.isEmpty) {
         fetchAdmins();
@@ -105,8 +112,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
       if (mounted) {
         setState(() {
           isSearching = true;
-          adminList =
-              []; // เคลียร์รายชื่อเก่าออกทันที ป้องกัน UI ซ้อนทับตอนโหลด
+          adminList = []; 
         });
       }
 
@@ -190,7 +196,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
         ),
       ),
 
-      // ================= BODY =================
       body: RefreshIndicator(
         onRefresh: fetchAdmins,
         child: isLoading
@@ -202,7 +207,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                   children: [
                     const SizedBox(height: 10),
 
-                    // ================= SEARCH BOX =================
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -255,7 +259,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       ),
                     ),
 
-                    // ================= ADD BUTTON =================
                     Padding(
                       padding: const EdgeInsets.only(left: 24, bottom: 25),
                       child: GestureDetector(
@@ -296,15 +299,13 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       ),
                     ),
 
-                    // ================= LOADING / ADMIN LIST (ปรับโครงสร้างเช็กเงื่อนไขใหม่) =================
+                    // ================= LOADING / ADMIN LIST =================
                     if (isSearching)
-                      // 1. ถ้ากำลังค้นหา ให้แสดงตัวหมุนตรงกลาง ไม่ให้ทับซ้อนกับข้อมูลเก่า
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 40),
                         child: Center(child: CircularProgressIndicator()),
                       )
                     else if (adminList.isEmpty)
-                      // 2. ถ้าค้นหาเสร็จแล้วและไม่พบข้อมูลใดๆ
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 40),
                         child: Center(
@@ -318,7 +319,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                         ),
                       )
                     else
-                      // 3. ถ้ามีข้อมูลให้แสดงรายการแบบ List ลื่นๆ ปกติ
                       ...adminList.map((admin) {
                         return Column(
                           children: [
@@ -371,7 +371,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    admin['admin_phonenumber'] ?? '',
+                                    formatPhoneNumber(admin['admin_phonenumber'] ?? ''),
                                     style: const TextStyle(
                                       color: Colors.black54,
                                       fontSize: 14,

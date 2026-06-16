@@ -12,15 +12,14 @@ class AddAdminPage extends StatefulWidget {
   State<AddAdminPage> createState() => _AddAdminPageState();
 }
 
-// คลาสสำหรับดักฟอร์แมตเบอร์โทรศัพท์เวลาพิมพ์กรอก (0XX-XXX-XXXX)
 class ThaiPhoneInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
-    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+    String text = newValue.text.replaceAll(RegExp(r'\D'), ''); 
+    if (text.length > 10) text = text.substring(0, 10); 
 
     String formatted = '';
     for (int i = 0; i < text.length; i++) {
@@ -42,11 +41,9 @@ class _AddAdminPageState extends State<AddAdminPage> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
+  final TextEditingController confirmPasswordController = TextEditingController();
 
   bool isLoading = false;
-
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -97,7 +94,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
                   color: Color(0xFF555555),
                 ),
               ),
-
               const SizedBox(height: 40),
 
               // NAME
@@ -105,7 +101,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "ชื่อจริง นามสกุล",
                 nameController,
                 TextInputType.text,
-                // ✅ บล็อกระดับแป้นพิมพ์: พิมพ์ได้เฉพาะตัวอักษรไทย อังกฤษ และเคาะเว้นวรรคได้
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]')),
                 ],
@@ -126,7 +121,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 "อีเมล", 
                 emailController, 
                 TextInputType.emailAddress,
-                // ✅ ป้องกันไม่ให้กด Spacebar เผลอเว้นวรรคในช่องอีเมล
                 inputFormatters: [
                   FilteringTextInputFormatter.deny(RegExp(r'\s')),
                 ],
@@ -141,16 +135,10 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 obscure: _obscurePassword,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     color: Colors.grey,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               const SizedBox(height: 20),
@@ -163,19 +151,12 @@ class _AddAdminPageState extends State<AddAdminPage> {
                 obscure: _obscureConfirmPassword,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscureConfirmPassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                    _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     color: Colors.grey,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmPassword = !_obscureConfirmPassword;
-                    });
-                  },
+                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                 ),
               ),
-
               const SizedBox(height: 40),
 
               // SUBMIT BUTTON
@@ -186,31 +167,18 @@ class _AddAdminPageState extends State<AddAdminPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF82B1EF),
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          await createAdmin();
-                        },
+                  onPressed: isLoading ? null : () async => await createAdmin(),
                   child: isLoading
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
                       : const Text(
                           "ยืนยัน",
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.bold),
                         ),
                 ),
               ),
@@ -221,7 +189,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
     );
   }
 
-  // ================= INPUT WIDGET =================
   Widget _buildInput(
     String label,
     TextEditingController controller,
@@ -234,37 +201,48 @@ class _AddAdminPageState extends State<AddAdminPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF8E8E8E),
-            fontWeight: FontWeight.w500,
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Color(0xFF8E8E8E),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: type,
-          obscureText: obscure,
-          inputFormatters: inputFormatters,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            hintText: hintText,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 16,
-            ),
-            suffixIcon: suffixIcon, 
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: Color(0xFF82B1EF)),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE2E2E2)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    keyboardType: type,
+                    obscureText: obscure,
+                    inputFormatters: inputFormatters,
+                    style: const TextStyle(fontSize: 15),
+                    decoration: InputDecoration(
+                      hintText: hintText,
+                      hintStyle: const TextStyle(color: Colors.grey),
+                      border: InputBorder.none, // ลบ Border เดิมของ TextField ออกเพื่อใช้ขอบของ Container แทน
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                ),
+                if (suffixIcon != null) 
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: suffixIcon,
+                  ),
+              ],
             ),
           ),
         ),
@@ -272,13 +250,12 @@ class _AddAdminPageState extends State<AddAdminPage> {
     );
   }
 
-  // ================= CREATE ADMIN API =================
+  //CREATE ADMIN API
   Future<void> createAdmin() async {
     if (isLoading) return;
 
     final url = Uri.parse(ApiEndpoints.createAdmin);
 
-    // 1. เช็กค่าว่าง
     if (nameController.text.trim().isEmpty ||
         phoneController.text.trim().isEmpty ||
         emailController.text.trim().isEmpty ||
@@ -290,7 +267,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
       return;
     }
 
-    // 2. ดักตรวจรูปแบบชื่อ-นามสกุล (ห้ามมีตัวเลขปน)
     final namePattern = RegExp(r'^[a-zA-Zก-์\s]+$');
     if (!namePattern.hasMatch(nameController.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -299,7 +275,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
       return;
     }
 
-    // 3. ดักตรวจเบอร์โทรศัพท์ (ต้องมีตัวเลขดิบครบ 10 หลักพอดี)
     String cleanPhoneNumber = phoneController.text.replaceAll(RegExp(r'\D'), '');
     if (cleanPhoneNumber.length != 10) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -308,7 +283,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
       return;
     }
 
-    // 4. ✅ ปรับปรุงเงื่อนไขตรวจสอบอีเมล ให้ใช้เฉพาะโครงสร้าง @gmail.com เท่านั้น
     final gmailPattern = RegExp(r'^[\w-\.]+@gmail\.com$');
     if (!gmailPattern.hasMatch(emailController.text.trim().toLowerCase())) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -317,7 +291,6 @@ class _AddAdminPageState extends State<AddAdminPage> {
       return;
     }
 
-    // 5. เช็กรหัสผ่านตรงกัน
     if (passwordController.text != confirmPasswordController.text) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("❌ รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน")),
@@ -355,8 +328,13 @@ class _AddAdminPageState extends State<AddAdminPage> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const AdminManagementScreen(),
+          MaterialPageRoute(builder: (context) => const AdminManagementScreen()),
+        );
+      } else if (response.statusCode == 400 || response.statusCode == 409) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data["message"] ?? "❌ เกิดข้อผิดพลาดทางข้อมูล"),
+            backgroundColor: Colors.black,
           ),
         );
       } else {
@@ -365,9 +343,7 @@ class _AddAdminPageState extends State<AddAdminPage> {
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("❌ Server Error: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("❌ Server Error: $e")));
     }
 
     setState(() => isLoading = false);

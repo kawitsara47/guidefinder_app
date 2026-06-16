@@ -1,9 +1,12 @@
+import 'dart:convert'; // 💡 เพิ่มสำหรับใช้งาน jsonEncode และ jsonDecode
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; 
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http; // 💡 เพิ่มสำหรับการยิงคุยกับหลังบ้าน
 
 import 'package:guide_finder_application/Modeldata/guide_model.dart';
+import 'package:guide_finder_application/config/apiendpoint.dart'; // 🔗 มั่นใจว่ามี Endpoint ชื่อ checkDuplicate ในนี้แล้วนะครับ
 import 'package:guide_finder_application/pages/guide/register_tourism_guide_license.dart';
 
 class RegisterGuide extends StatefulWidget {
@@ -52,6 +55,9 @@ class _RegisterGuideState extends State<RegisterGuide> {
   // ตัวแปรควบคุมการเปิด/ปิดตาส่วนรหัสผ่านทั้ง 2 ช่อง
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  // 💡 ตัวแปรสำหรับควบคุมเอฟเฟกต์การโหลดหมุน ๆ วงกลมบนปุ่ม "ถัดไป"
+  bool _isLoading = false; 
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +121,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
                   bottom: 0,
                   right: 0,
                   child: InkWell(
-                    onTap: _pickImage,
+                    onTap: _isLoading ? null : _pickImage, // บล็อกไม่ให้กดเปลี่ยนรูปขณะยิงตรวจค่าซ้ำ
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
                       width: 36,
@@ -170,6 +176,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
                   color: Colors.grey,
                 ),
                 onPressed: () {
+                  if (_isLoading) return;
                   setState(() {
                     _obscurePassword = !_obscurePassword;
                   });
@@ -188,6 +195,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
                   color: Colors.grey,
                 ),
                 onPressed: () {
+                  if (_isLoading) return;
                   setState(() {
                     _obscureConfirmPassword = !_obscureConfirmPassword;
                   });
@@ -202,7 +210,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
               width: 170,
               height: 46,
               child: ElevatedButton(
-                onPressed: _validateAndNext,
+                onPressed: _isLoading ? null : _validateAndNext, // ล็อกปุ่มป้องกันผู้ใช้กดเบิ้ลตอนโหลดข้อมูล
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7FA9E9),
                   elevation: 0,
@@ -210,14 +218,23 @@ class _RegisterGuideState extends State<RegisterGuide> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text(
-                  "ถัดไป",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        "ถัดไป",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 50),
@@ -227,7 +244,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
     );
   }
 
-  // ✅ ฟังก์ชันสร้างช่องกรอกข้อมูลแยกตามประเภท ดักพฤติกรรมการพิมพ์ของแต่ละฟิลด์อย่างมีประสิทธิภาพ
+  // ฟังก์ชันสร้างช่องกรอกข้อมูลแยกตามประเภท ดักพฤติกรรมการพิมพ์ของแต่ละฟิลด์อย่างมีประสิทธิภาพ
   Widget _buildField(
     String fieldType,
     String label,
@@ -242,10 +259,8 @@ class _RegisterGuideState extends State<RegisterGuide> {
     if (fieldType == 'phone') {
       formatters = [ThaiPhoneInputFormatter()];
     } else if (fieldType == 'name') {
-      // ✅ ดักแป้นพิมพ์ชื่อ: พิมพ์ได้เฉพาะภาษาไทย อังกฤษ และเว้นวรรคเท่านั้น ตัวเลขและสัญลักษณ์พิเศษกดไม่ขึ้น
       formatters = [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Zก-์\s]'))];
     } else if (fieldType == 'email') {
-      // ✅ ดักแป้นพิมพ์อีเมล: ป้องกันและห้ามกดปุ่มเว้นวรรค (Spacebar) เด็ดขาด
       formatters = [FilteringTextInputFormatter.deny(RegExp(r'\s'))];
     }
 
@@ -267,6 +282,7 @@ class _RegisterGuideState extends State<RegisterGuide> {
             keyboardType: type,
             obscureText: obscure,
             inputFormatters: formatters, 
+            readOnly: _isLoading, // ห้ามแก้ไขช่องกรอกขณะระบบกำลังเช็กข้อมูล
             cursorColor: const Color(0xFF7FA9E9),
             decoration: InputDecoration(
               filled: true,
@@ -310,8 +326,9 @@ class _RegisterGuideState extends State<RegisterGuide> {
     }
   }
 
-  // ================= VALIDATE & NEXT =================
-  void _validateAndNext() {
+  //VALIDATE & NEXT 
+  //แก้ไขเป็น async ฟังก์ชัน เพื่อรอรับผลลัพธ์ยิงตรวจค่าซ้ำจาก API ด่านแรก
+  Future<void> _validateAndNext() async {
     if (guidesImageprofile == null) {
       _showError("กรุณาเลือกรูปภาพโปรไฟล์ด้วยครับ");
       return;
@@ -328,7 +345,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
       return;
     }
 
-    // ✅ คลีนช่องว่างหัวท้าย และช่วยบีบช่องว่างที่เคาะซ้ำ ๆ ตรงกลางชื่อให้เหลือเคาะเดียวเพื่อความเรียบร้อยสวยงาม
     final nameText = nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     final nameRegExp = RegExp(r'^[a-zA-Zก-์\s]+$');
     if (!nameRegExp.hasMatch(nameText)) {
@@ -336,7 +352,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
       return;
     }
 
-    // สกัดเอาตัวเลขดิบเพื่อเช็คความยาวและเตรียมส่งเข้าเซิร์ฟเวอร์
     final rawPhoneDigits = phoneController.text.replaceAll(RegExp(r'\D'), '').trim();
     if (rawPhoneDigits.length != 10) {
       _showError("กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลักครับ");
@@ -344,7 +359,6 @@ class _RegisterGuideState extends State<RegisterGuide> {
     }
 
     final emailText = emailController.text.trim().toLowerCase();
-    // ✅ ล็อกโครงสร้างอีเมล บังคับกรอกตระกูลกลุ่ม @gmail.com เท่านั้น ตามมาตรฐานความปลอดภัยของระบบ
     final gmailRegExp = RegExp(r'^[\w-\.]+@gmail\.com$');
     if (!gmailRegExp.hasMatch(emailText)) {
       _showError("กรุณากรอกอีเมลที่ใช้เฉพาะ @gmail.com เท่านั้น");
@@ -368,21 +382,52 @@ class _RegisterGuideState extends State<RegisterGuide> {
       return;
     }
 
-    // ✅ บันทึกข้อมูลที่ถูกจัดฟอร์แมตและล้างค่าขีด/ช่องว่างเรียบร้อยแล้วลงในวัตถุ Model เพื่อส่งต่อไปหน้าถัดไป
-    final data = GuideRegistrationModel()
-      ..guides_name = nameText
-      ..guides_phonenumber = rawPhoneDigits // ส่งเฉพาะตัวเลขดิบ 10 หลักล้วน (ไม่มีขีด)
-      ..guides_email = emailText 
-      ..guides_password = passwordController.text
-      ..guides_language = languageController.text.trim()
-      ..guides_facebook = facebookController.text.trim()
-      ..file_guides_imageprofile = guidesImageprofile
-      ..guides_status = 0;
+    //เริ่มต้นระบบดักข้อมูลซ้ำข้ามตาราง (หน้าแรก)=
+    setState(() => _isLoading = true);
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => RegisterGuide2(registrationData: data)),
-    );
+    try {
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.checkDuplicate), 
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": emailText,
+          "phone": rawPhoneDigits,
+        }),
+      );
+
+      final responseData = jsonDecode(response.body);
+
+      // หากเจอปัญหาหรือค่าสถานะไม่ใช่ 200 (เช่น 409 ข้อมูลซ้ำในระบบ)
+      if (response.statusCode != 200) {
+        String errorMsg = responseData["message"] ?? "❌ เกิดข้อผิดพลาดในการตรวจสอบข้อมูล";
+        _showError(errorMsg); // ยิง SnackBar เตือนทันที
+        return; // 🛑 ล็อกหน้าจอตัวแอปไว้ ไม่ให้อนุญาตไปกรอกจังหวัดต่อที่หน้าสอง
+      }
+
+      // ================= บันทึกโมเดลและอนุญาตให้ย้ายหน้าได้ (เมื่อข้อมูลไม่ซ้ำใคร) =================
+      final data = GuideRegistrationModel()
+        ..guides_name = nameText
+        ..guides_phonenumber = rawPhoneDigits 
+        ..guides_email = emailText 
+        ..guides_password = passwordController.text
+        ..guides_language = languageController.text.trim()
+        ..guides_facebook = facebookController.text.trim()
+        ..file_guides_imageprofile = guidesImageprofile
+        ..guides_status = 0;
+
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => RegisterGuide2(registrationData: data)),
+      );
+
+    } catch (e) {
+      _showError("❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์เพื่อเช็กข้อมูลซ้ำได้");
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false); // ปิดเอฟเฟกต์วงกลมโหลดข้อมูล
+      }
+    }
   }
 
   void _showError(String msg) {

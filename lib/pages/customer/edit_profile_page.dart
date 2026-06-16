@@ -82,7 +82,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  // ✅ ฟังก์ชันช่วยแปลงข้อมูลเบอร์โทรศัพท์ดิบจาก API ให้มีขีดคั่นเมื่อนำมาแสดงผลในช่องพิมพ์ครั้งแรก
+  // ฟังก์ชันช่วยแปลงข้อมูลเบอร์โทรศัพท์ดิบจาก API ให้มีขีดคั่นเมื่อนำมาแสดงผลในช่องพิมพ์ครั้งแรก
   String formatPhoneNumber(String phone) {
     final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
     
@@ -505,7 +505,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         setState(() {
           nameCtrl.text = (data['cus_name'] ?? '').toString().trim();
           
-          // ✅ ล้างช่องว่างที่แฝงมา และสั่งแปลงเบอร์โทรศัพท์ให้มีขีดคั่นก่อนนำเข้า Controller
+          //ล้างช่องว่างที่แฝงมา และสั่งแปลงเบอร์โทรศัพท์ให้มีขีดคั่นก่อนนำเข้า Controller
           String rawPhone = (data['cus_phonenumber'] ?? '').toString().trim();
           phoneCtrl.text = formatPhoneNumber(rawPhone);
 

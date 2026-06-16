@@ -8,11 +8,13 @@ import 'package:guide_finder_application/pages/customer/place_detail_page.dart';
 
 class FavoritePlacesPage extends StatefulWidget {
   final Function(Widget page)? onOpenPage;
+  final VoidCallback? onClosePage; // ✨ เพิ่มตัวแปรปิดหน้าย่อย
   final VoidCallback? onBookingSuccess;
 
   const FavoritePlacesPage({
     super.key,
     this.onOpenPage,
+    this.onClosePage,
     this.onBookingSuccess,
   });
 
@@ -168,17 +170,20 @@ class _FavoritePlacesPageState extends State<FavoritePlacesPage> {
                                       color: Colors.grey,
                                     ),
                                     onTap: () {
-                                      if (widget.onOpenPage != null && widget.onBookingSuccess != null) {
+                                      // ✨ [แก้ไขแล้ว]: จัดการเงื่อนไขเปิดหน้าย่อยผ่าน สแต็คของ MainScreen ให้ถูกต้องตามสถาปัตยกรรมเดิมของคุณ
+                                      if (widget.onOpenPage != null && widget.onBookingSuccess != null && widget.onClosePage != null) {
                                         widget.onOpenPage!(
                                           PlaceDetailPage(
                                             locationId: item["location_id"],
                                             onBack: () {
-                                              fetchFavorites(); 
+                                              widget.onClosePage!(); // 1. สั่งปิดหน้าย่อยลงจาก Stack
+                                              fetchFavorites();      // 2. ดึงข้อมูลรายการโปรดใหม่เผื่อมีการอัปเดตข้างใน
                                             },
                                             onBookingSuccess: widget.onBookingSuccess!,
                                           ),
                                         );
                                       } else {
+                                        // เผื่อไว้กรณีเรียกหน้านี้แบบเดี่ยวๆ โดยไม่มี MainScreen คุมสแต็ค
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(

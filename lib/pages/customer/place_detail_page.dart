@@ -9,13 +9,13 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 class PlaceDetailPage extends StatefulWidget {
   final int locationId;
   final VoidCallback onBack;
-  final VoidCallback onBookingSuccess; // ✨ 1. เพิ่มตัวแปรนี้เพื่อรับค่าจาก MainScreen
+  final VoidCallback onBookingSuccess;
 
   const PlaceDetailPage({
     super.key,
     required this.locationId,
     required this.onBack,
-    required this.onBookingSuccess, // ✨ 2. บังคับรับค่าผ่าน Constructor เพื่อแก้ปัญหา Error
+    required this.onBookingSuccess, 
   });
 
   @override
@@ -45,9 +45,9 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
     super.dispose();
   }
 
-  // ==========================================
-  // 📥 ส่วนของ Logics & API Methods
-  // ==========================================
+
+  //ส่วนของ Logics & API Methods
+ 
 
   Future<void> _fetchLocationDetail() async {
     setState(() => _isLoading = true);
@@ -192,9 +192,8 @@ class _PlaceDetailPageState extends State<PlaceDetailPage> {
     return Row(mainAxisSize: MainAxisSize.min, children: stars);
   }
 
-  // ==========================================
-  // 🎨 ส่วนของ User Interface (UI)
-  // ==========================================
+  //ส่วนของ User Interface (UI)
+
 
   @override
   Widget build(BuildContext context) {

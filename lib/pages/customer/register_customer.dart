@@ -21,7 +21,7 @@ class ThaiPhoneInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     String text = newValue.text.replaceAll(RegExp(r'\D'), ''); // กรองเอาเฉพาะตัวเลข
-    if (text.length > 10) text = text.substring(0, 10); // จำกัดไม่ให้เกิน 10 หลัก
+    if (text.length > 10) text = text.substring(0, 10);
 
     String formatted = '';
     for (int i = 0; i < text.length; i++) {
@@ -178,7 +178,7 @@ class _RegisterCustomerState extends State<RegisterCustomer> {
     } catch (e) {
       _showErrorSnackBar('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
     } finally {
-      // ✅ คลีนสเตตคืนค่าสถานะปุ่มกดเมื่อทำงานเสร็จสิ้น
+      //คลีนสเตตคืนค่าสถานะปุ่มกดเมื่อทำงานเสร็จสิ้น
       if (mounted) {
         setState(() => _isSubmitting = false);
       }

@@ -375,14 +375,14 @@ class _GuideBookingPageState extends State<GuideBookingPage> {
                     margin: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: unavailable ? Colors.red.withOpacity(0.20) : Colors.transparent,
-                      border: unavailable ? Border.all(color: Colors.red, width: 1) : null,
+                      color: unavailable ? Colors.black.withOpacity(0.20) : Colors.transparent,
+                      border: unavailable ? Border.all(color: Colors.black, width: 1) : null,
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       date.day.toString(),
                       style: TextStyle(
-                        color: unavailable ? Colors.red : Colors.black,
+                        color: unavailable ? Colors.black : Colors.black,
                         fontWeight: unavailable ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),

@@ -64,9 +64,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       final facebook = (user['facebook'] ?? '').toString().toLowerCase();
 
       if (selectedRole == 'ลูกค้า') {
-        return name.contains(query) || phone.contains(query) || email.contains(query);
+        return name.contains(query) ||
+            phone.contains(query) ||
+            email.contains(query);
       } else {
-        return name.contains(query) || phone.contains(query) || email.contains(query) || facebook.contains(query);
+        return name.contains(query) ||
+            phone.contains(query) ||
+            email.contains(query) ||
+            facebook.contains(query);
       }
     }).toList();
 
@@ -83,7 +88,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           ).createShader(bounds),
           child: const Text(
             'GuideFinderApp',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
         ),
         actions: [
@@ -101,48 +110,146 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               const SizedBox(height: 50),
               if (isAdmin) ...[
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                  title: const Text("ตรวจสอบใบอนุญาต (ไกด์)", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 24,
+                  ),
+                  title: const Text(
+                    "ตรวจสอบใบอนุญาต (ไกด์)",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const LicenseCheckScreen()));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LicenseCheckScreen(),
+                      ),
+                    );
                   },
                 ),
-                const Divider(color: Colors.white24, thickness: 0.5, height: 1, indent: 16, endIndent: 16),
+                const Divider(
+                  color: Colors.white24,
+                  thickness: 0.5,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
               ],
               if (isSuperAdmin) ...[
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 24,
+                  ),
                   leading: const Icon(Icons.person_add, color: Colors.white),
-                  title: const Text("เพิ่มแอดมิน", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                  title: const Text(
+                    "เพิ่มแอดมิน",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
                   onTap: () => Navigator.pop(context),
                 ),
-                const Divider(color: Colors.white24, thickness: 0.5, height: 1, indent: 16, endIndent: 16),
+                const Divider(
+                  color: Colors.white24,
+                  thickness: 0.5,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 24,
+                  ),
                   leading: const Icon(Icons.edit, color: Colors.white),
-                  title: const Text("แก้ไขแอดมิน", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                  title: const Text(
+                    "แก้ไขแอดมิน",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
                   onTap: () => Navigator.pop(context),
                 ),
-                const Divider(color: Colors.white24, thickness: 0.5, height: 1, indent: 16, endIndent: 16),
+                const Divider(
+                  color: Colors.white24,
+                  thickness: 0.5,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 24,
+                  ),
                   leading: const Icon(Icons.delete, color: Colors.white),
-                  title: const Text("ลบแอดมิน", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                  title: const Text(
+                    "ลบแอดมิน",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
                   onTap: () => Navigator.pop(context),
                 ),
-                const Divider(color: Colors.white24, thickness: 0.5, height: 1, indent: 16, endIndent: 16),
+                const Divider(
+                  color: Colors.white24,
+                  thickness: 0.5,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                  leading: const Icon(Icons.manage_accounts, color: Colors.white),
-                  title: const Text("แก้ไขข้อมูลตัวเอง", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 24,
+                  ),
+                  leading: const Icon(
+                    Icons.manage_accounts,
+                    color: Colors.white,
+                  ),
+                  title: const Text(
+                    "แก้ไขข้อมูลตัวเอง",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
                   onTap: () => Navigator.pop(context),
                 ),
-                const Divider(color: Colors.white24, thickness: 0.5, height: 1, indent: 16, endIndent: 16),
+                const Divider(
+                  color: Colors.white24,
+                  thickness: 0.5,
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
               ],
               ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                title: const Text("ออกจากระบบ", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w300)),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 24,
+                ),
+                title: const Text(
+                  "ออกจากระบบ",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
                 onTap: () {
                   Navigator.pushAndRemoveUntil(
                     context,
@@ -166,7 +273,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: const Color(0xFF90CAF9), width: 1.5),
+                  border: Border.all(
+                    color: const Color(0xFF90CAF9),
+                    width: 1.5,
+                  ),
                 ),
                 child: TextField(
                   controller: searchController,
@@ -182,7 +292,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             ),
             const Padding(
               padding: EdgeInsets.only(left: 25),
-              child: Text("ผู้ใช้ระบบ", style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(
+                "ผู้ใช้ระบบ",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(height: 10),
             Padding(
@@ -197,10 +310,19 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(25),
-                        border: selectedRole == "ลูกค้า" ? Border.all(color: Colors.blue.shade200) : null,
+                        border: selectedRole == "ลูกค้า"
+                            ? Border.all(color: Colors.blue.shade200)
+                            : null,
                       ),
                       child: Center(
-                        child: Text("ลูกค้า", style: TextStyle(fontWeight: selectedRole == "ลูกค้า" ? FontWeight.bold : FontWeight.normal)),
+                        child: Text(
+                          "ลูกค้า",
+                          style: TextStyle(
+                            fontWeight: selectedRole == "ลูกค้า"
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -213,10 +335,19 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(25),
-                        border: selectedRole == "ไกด์" ? Border.all(color: Colors.blue.shade200) : null,
+                        border: selectedRole == "ไกด์"
+                            ? Border.all(color: Colors.blue.shade200)
+                            : null,
                       ),
                       child: Center(
-                        child: Text("ไกด์", style: TextStyle(fontWeight: selectedRole == "ไกด์" ? FontWeight.bold : FontWeight.normal)),
+                        child: Text(
+                          "ไกด์",
+                          style: TextStyle(
+                            fontWeight: selectedRole == "ไกด์"
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -238,19 +369,28 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               ...filteredList.map((user) {
                 // 🛠️ ดึงเบอร์โทรศัพท์ดิบออกมา แล้วจัดฟอร์แมตใส่ขีดคั่นกลาง
                 final String rawPhone = user['phone'] ?? '';
-                final displayPhone = rawPhone.isNotEmpty ? formatPhoneNumber(rawPhone) : '-';
+                final displayPhone = rawPhone.isNotEmpty
+                    ? formatPhoneNumber(rawPhone)
+                    : '-';
 
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 20),
                   padding: const EdgeInsets.symmetric(vertical: 15),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE)))),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFEEEEEE)),
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(user['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w500)),
+                          Text(
+                            user['name'] ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          ),
                           if (widget.role == 'admin')
                             GestureDetector(
                               onTap: () async {
@@ -270,9 +410,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                   final result = await Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => EditProfileGuidePage(
-                                        guideId: user['id'],
-                                      ),
+                                      builder: (context) =>
+                                          EditProfileGuidePage(
+                                            guideId: user['id'],
+                                          ),
                                     ),
                                   );
                                   if (result == true) {
@@ -281,16 +422,29 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 }
                               },
                               child: const Text(
-                                "ดูรายละเอียด", 
-                                style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w500),
+                                "ดูรายละเอียด",
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                         ],
                       ),
                       const SizedBox(height: 5),
-                      Text(displayPhone, style: const TextStyle(color: Colors.grey)), // 🛠️ แสดงเบอร์โทรแบบ 087-221-9988
-                      Text(user['email'] ?? '', style: const TextStyle(color: Colors.grey)),
-                      if (selectedRole == 'ไกด์') Text(user['facebook'] ?? '', style: const TextStyle(color: Colors.blue)),
+                      Text(
+                        displayPhone,
+                        style: const TextStyle(color: Colors.grey),
+                      ), // 🛠️ แสดงเบอร์โทรแบบ 087-221-9988
+                      Text(
+                        user['email'] ?? '',
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                      if (selectedRole == 'ไกด์')
+                        Text(
+                          user['facebook'] ?? '',
+                          style: const TextStyle(color: Colors.blue),
+                        ),
                     ],
                   ),
                 );
@@ -304,6 +458,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   Future<void> fetchAllUsers() async {
     setState(() {
       isLoading = true;
+      customerList = []; // ✨ ล้างข้อมูลเก่าทิ้งก่อนโหลดใหม่ ป้องกันข้อมูลซ้อน
+      guideList = []; // ✨ ล้างข้อมูลเก่าทิ้งก่อนโหลดใหม่ ป้องกันข้อมูลซ้อน
     });
 
     try {
@@ -312,38 +468,55 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         http.get(Uri.parse(ApiEndpoints.getAllGuides)),
       ]);
 
+      // ตัวแปรชั่วคราวเก็บค่าที่ดึงมาใหม่
+      List<dynamic> fetchedCustomers = [];
+      List<dynamic> fetchedGuides = [];
+
       if (responses[0].statusCode == 200) {
         final data = json.decode(responses[0].body);
-        customerList = (data['data'] ?? [])
-            .map((e) => {
-                  'id': e['cus_id'],
-                  'name': e['cus_name'],
-                  'phone': e['cus_phonenumber']?.toString(),
-                  'email': e['cus_email']?.toString(),
-                })
+        fetchedCustomers = (data['data'] ?? [])
+            .map(
+              (e) => {
+                'id': e['cus_id'],
+                'name': e['cus_name'],
+                'phone': e['cus_phonenumber']?.toString(),
+                'email': e['cus_email']?.toString(),
+              },
+            )
             .toList();
       }
 
       if (responses[1].statusCode == 200) {
         final data = json.decode(responses[1].body);
-        guideList = (data['data'] ?? [])
-            .where((e) => e['guides_status'] == 'approved' || e['guides_status'] == 1)
-            .map((e) => {
-                  'id': e['guides_id'],
-                  'name': e['guides_name'],
-                  'phone': e['guides_phonenumber']?.toString(),
-                  'email': e['guides_email']?.toString(),
-                  'facebook': e['guides_facebook']?.toString(),
-                })
+        fetchedGuides = (data['data'] ?? [])
+            .where(
+              (e) =>
+                  e['guides_status'] == 'approved' || e['guides_status'] == 1,
+            )
+            .map(
+              (e) => {
+                'id': e['guides_id'],
+                'name': e['guides_name'],
+                'phone': e['guides_phonenumber']?.toString(),
+                'email': e['guides_email']?.toString(),
+                'facebook': e['guides_facebook']?.toString(),
+              },
+            )
             .toList();
       }
+
+      if (!mounted) return;
+      setState(() {
+        customerList = fetchedCustomers; // ✨ อัปเดตข้อมูลชุดจริง
+        guideList = fetchedGuides; // ✨ อัปเดตข้อมูลชุดจริง
+        isLoading = false;
+      });
     } catch (e) {
       debugPrint("fetch error: $e");
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+      });
     }
-
-    if (!mounted) return;
-    setState(() {
-      isLoading = false;
-    });
   }
 }

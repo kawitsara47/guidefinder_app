@@ -37,6 +37,7 @@ class ApiEndpoints {
   // --- หมวดหมู่ Guide (/guide) ---
   static const String getAllGuides = "$_baseUrl/guide";
   static const String registerGuide = "$_baseUrl/guide/register_guides";
+  static String get checkDuplicate => "$_baseUrl/guide/check-duplicate";
   static String deleteGuide(int id) => "$_baseUrl/guide/$id";
   static String approveGuide(String gid) => "$_baseUrl/guide/approve/$gid";
   static String rejectGuide(String gid) => "$_baseUrl/guide/reject/$gid";

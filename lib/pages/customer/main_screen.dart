@@ -25,12 +25,12 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  /// รายการเก็บหน้าย่อยซ้อนกันหลายชั้น
+  //รายการเก็บหน้าย่อยซ้อนกันหลายชั้น
   final List<Widget> _subPagesStack = [];
 
   int _userId = 0;
 
-  /// ✨ ตัวกุญแจสำคัญ: เอาไว้ส่งคำสั่งควบคุมหน้า MyBookingsPage จากระยะไกล
+  // ตัวกุญแจสำคัญ: เอาไว้ส่งคำสั่งควบคุมหน้า MyBookingsPage จากระยะไกล
   final GlobalKey<MyBookingsPageState> _bookingPageKey = GlobalKey<MyBookingsPageState>();
 
   @override
@@ -46,14 +46,14 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  /// เปิด SubPage (แอดเข้า Stack ชั้นใหม่)
+  //ปิด SubPage (แอดเข้า Stack ชั้นใหม่)
   void _openSubPage(Widget page) {
     setState(() {
       _subPagesStack.add(page);
     });
   }
 
-  /// ปิด SubPage ชั้นบนสุด (ถอยกลับ 1 หน้า)
+  //ปิด SubPage ชั้นบนสุด (ถอยกลับ 1 หน้า)
   void _closeSubPage() {
     if (_subPagesStack.isNotEmpty) {
       setState(() {
@@ -62,7 +62,7 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  /// ล้างหน้าย่อยทั้งหมด และกลับหน้า Home
+  //ล้างหน้าย่อยทั้งหมด และกลับหน้า Home
   void _goToHome() {
     setState(() {
       _currentIndex = 0;
@@ -70,14 +70,14 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  /// ✨ เรียกใช้เมื่อจองสำเร็จ: ล้างหน้าย่อยที่ค้างทั้งหมด แล้วดีดกลับไปหน้าประวัติการจอง (Index 1) ทันที
+  //เรียกใช้เมื่อจองสำเร็จ: ล้างหน้าย่อยที่ค้างทั้งหมด แล้วดีดกลับไปหน้าประวัติการจอง (Index 1) ทันที
   void _onBookingSuccess() {
     setState(() {
       _subPagesStack.clear(); // ล้างกองหน้าซ้อนทั้งหมด ป้องกันข้อมูลค้างสเต็กเก่า
       _currentIndex = 1;      // สลับไปแท็บคำขอจอง "การจองของฉัน"
     });
 
-    // ✨ สั่งให้หน้าประวัติกดยิงรีโหลด API ดึงข้อมูลใหม่ล่าสุดทันทีหลังสลับหน้าจอเสร็จสิ้น
+    // สั่งให้หน้าประวัติกดยิงรีโหลด API ดึงข้อมูลใหม่ล่าสุดทันทีหลังสลับหน้าจอเสร็จสิ้น
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bookingPageKey.currentState?.fetchUserBookings();
     });
@@ -124,7 +124,7 @@ class _MainScreenState extends State<MainScreen> {
 
       /// BOOKINGS (Index 1)
       MyBookingsPage(
-        key: _bookingPageKey, // ✨ ผูก Key เข้าระบบคุมระยะไกล
+        key: _bookingPageKey, //ผูก Key เข้าระบบคุมระยะไกล
         goHome: _goToHome,
       ),
 
@@ -161,7 +161,7 @@ class _MainScreenState extends State<MainScreen> {
             return Stack(
               children: [
                 page,
-                // ✨ จุดที่แก้ไข: เพิ่มเงื่อนไข `pageIndex == 0` เพื่อให้หน้าย่อยโผล่เฉพาะตอนอยู่หน้า Home เท่านั้น
+                // จุดที่แก้ไข: เพิ่มเงื่อนไข `pageIndex == 0` เพื่อให้หน้าย่อยโผล่เฉพาะตอนอยู่หน้า Home เท่านั้น
                 if (_subPagesStack.isNotEmpty && pageIndex == _currentIndex && pageIndex == 0)
                   Positioned.fill(
                     child: Container(
@@ -180,7 +180,7 @@ class _MainScreenState extends State<MainScreen> {
         onDestinationSelected: (index) {
           setState(() {
             _currentIndex = index;
-            _subPagesStack.clear(); // สลับแท็บใหญ่ตรงๆ ให้เคลียร์หน้าย่อยเก่าทิ้ง
+            _subPagesStack.clear(); //สลับแท็บใหญ่ตรงๆ ให้เคลียร์หน้าย่อยเก่าทิ้ง
           });
         },
       ),

@@ -245,7 +245,7 @@ class _PopupReviewState extends State<PopupReview> {
   }
 
 
-  /// LOGIC & FUNCTIONS ประสานงานส่งข้อมูลแยก 2 Endpoints
+  //LOGIC & FUNCTIONS ประสานงานส่งข้อมูลแยก 2 Endpoints
   Future<void> _submitReviewData() async {
     print("submit button clicked (Split Endpoints)");
 
@@ -361,7 +361,7 @@ class _PopupReviewState extends State<PopupReview> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('เชื่อมต่อเซิร์ฟเวอร์ช้าเกินไป'),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.black,
         ),
       );
     } catch (e) {

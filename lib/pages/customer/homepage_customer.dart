@@ -586,7 +586,8 @@ class _HomepageCustomerState extends State<HomepageCustomer> {
       final cusId = await Session.getCustomerId();
       if (cusId == null) return;
 
-      final url = ApiEndpoints.getBookingHistory(cusId.toString());
+      // 🪄 จุดที่แก้ไข: เปลี่ยนมาเรียก Endpoint นับเฉพาะรายการที่ยังไม่ได้อ่าน
+      final url = ApiEndpoints.unreadNotification(cusId.toString());
       final response = await http.get(
         Uri.parse(url),
         headers: {"Content-Type": "application/json"},
@@ -594,12 +595,14 @@ class _HomepageCustomerState extends State<HomepageCustomer> {
 
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
-        List rawList = decoded["data"] ?? [];
+        
         setState(() {
-          unreadCount = rawList.length; 
+          // 🪄 จุดที่แก้ไข: ดึงค่าจากฟิลด์ "unread" ที่หลังบ้านส่งกลับมาตรงๆ
+          unreadCount = decoded["unread"] ?? 0; 
         });
       }
 
+      // ส่วนของ Socket.io ทำงานเหมือนเดิม
       socket = IO.io("https://guidefinder-api.onrender.com", {
         "transports": ["websocket"],
         "autoConnect": false,
